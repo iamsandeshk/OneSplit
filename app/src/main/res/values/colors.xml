@@ -1,0 +1,20 @@
+<resources>
+    <color name="page">@color/sesl_round_and_bgcolor_light</color>
+    <color name="card">@color/basic_token_sys_surface_light</color>
+    <color name="divider">@color/sesl_list_divider_color_light</color>
+    <color name="positive">#0B7A43</color>
+    <color name="negative">#C4372F</color>
+    <!-- Stands in for a colour picked by the user, which AccentColor swaps in at run time. -->
+    <color name="accent_custom">#2E65D4</color>
+    <color name="accent_system">#2E65D4</color>
+    <color name="accent_blue">#2E65D4</color>
+    <color name="accent_teal">#00798C</color>
+    <color name="accent_green">#1E8045</color>
+    <color name="accent_olive">#6B7300</color>
+    <color name="accent_orange">#B85000</color>
+    <color name="accent_red">#C93A32</color>
+    <color name="accent_pink">#BF3176</color>
+    <color name="accent_purple">#7A4FD0</color>
+    <color name="accent_graphite">#55585F</color>
+    <color name="on_accent">#FFFFFF</color>
+</resources>

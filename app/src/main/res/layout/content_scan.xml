@@ -1,0 +1,91 @@
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/page_margin"
+        android:paddingBottom="24dp">
+
+        <com.onesplit.app.ui.CardLayout style="@style/Form.Card">
+            <TextView
+                android:id="@+id/status"
+                style="@style/Text.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="20dp"
+                android:accessibilityLiveRegion="polite" />
+            <androidx.appcompat.widget.SeslProgressBar
+                android:id="@+id/progress"
+                style="@style/Bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="12dp"
+                android:indeterminate="true"
+                android:visibility="gone" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="16dp"
+                android:baselineAligned="false">
+                <Button
+                    android:id="@+id/camera"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/take_photo" />
+                <Button
+                    android:id="@+id/gallery"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/choose_photo" />
+            </LinearLayout>
+        </com.onesplit.app.ui.CardLayout>
+        <LinearLayout
+            android:id="@+id/text_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView
+                style="@style/Form.Section"
+                android:text="@string/receipt_text" />
+            <com.onesplit.app.ui.CardLayout style="@style/Form.Card">
+                <EditText
+                    android:id="@+id/text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="20dp"
+                    android:background="@null"
+                    android:gravity="top"
+                    android:hint="@string/receipt_text"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textNoSuggestions"
+                    android:minHeight="120dp"
+                    android:paddingVertical="16dp"
+                    android:textSize="14sp"
+                    android:typeface="monospace" />
+            </com.onesplit.app.ui.CardLayout>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/result_header"
+            style="@style/Form.Section"
+            android:text="@string/found" />
+        <com.onesplit.app.ui.CardLayout
+            android:id="@+id/result"
+            style="@style/Form.Card" />
+        <TextView
+            android:id="@+id/mismatch"
+            style="@style/Form.Problem" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

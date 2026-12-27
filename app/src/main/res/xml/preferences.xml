@@ -1,0 +1,74 @@
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory android:title="@string/appearance">
+        <ListPreference
+            android:key="theme"
+            android:title="@string/theme"
+            app:useSimpleSummaryProvider="true"
+            android:defaultValue="system"
+            android:entries="@array/theme_names"
+            android:entryValues="@array/theme_values" />
+        <SwitchPreferenceCompat
+            android:key="pure_black"
+            android:title="@string/pure_black"
+            android:defaultValue="false"
+            android:summary="@string/pure_black_hint" />
+        <ListPreference
+            android:key="accent"
+            android:title="@string/accent"
+            app:useSimpleSummaryProvider="true"
+            android:defaultValue="blue" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/money">
+        <ListPreference
+            android:key="currency"
+            android:title="@string/default_currency"
+            app:useSimpleSummaryProvider="true" />
+        <Preference
+            android:key="budget_row"
+            android:title="@string/monthly_budget" />
+        <Preference
+            android:key="people"
+            android:title="@string/people"
+            android:summary="@string/people_hint" />
+        <Preference
+            android:key="recurring"
+            android:title="@string/recurring" />
+        <Preference
+            android:key="reminders"
+            android:title="@string/reminders" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/privacy">
+        <SwitchPreferenceCompat
+            android:key="lock"
+            android:title="@string/app_lock"
+            android:defaultValue="false"
+            android:summary="@string/app_lock_hint" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/your_data">
+        <Preference
+            android:key="backup"
+            android:title="@string/back_up"
+            android:summary="@string/back_up_hint" />
+        <Preference
+            android:key="restore"
+            android:title="@string/restore"
+            android:summary="@string/restore_hint" />
+        <Preference
+            android:key="export_pdf"
+            android:title="@string/export_pdf" />
+        <Preference
+            android:key="export_csv"
+            android:title="@string/export_csv" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/about">
+        <Preference
+            android:key="version"
+            android:title="@string/version"
+            android:selectable="false" />
+        <Preference
+            android:key="licences"
+            android:title="@string/licences" />
+    </PreferenceCategory>
+</PreferenceScreen>

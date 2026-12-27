@@ -1,0 +1,9 @@
+<!-- Moving to a new phone copies the data. Cloud backup does not: the app promises that nothing leaves the phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="file" />
+    </cloud-backup>
+</data-extraction-rules>

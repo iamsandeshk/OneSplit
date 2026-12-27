@@ -1,0 +1,306 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        Everything inherits from SESL AppCompat. No Theme.Material3 or Theme.MaterialComponents is
+        used anywhere, so no Material 3 widget style can be picked up by default.
+    -->
+    <style name="Theme.OneSplit" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="pageColor">@color/page</item>
+        <item name="cardColor">@color/card</item>
+        <item name="dividerColor">@color/divider</item>
+        <item name="positiveColor">@color/positive</item>
+        <item name="negativeColor">@color/negative</item>
+        <item name="roundedCornerColor">?attr/pageColor</item>
+        <item name="android:windowBackground">?attr/pageColor</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/Animation.OneSplit.Activity</item>
+        <item name="collapsingToolbarLayoutStyle">@style/OneSplit.CollapsingToolbar</item>
+        <item name="bottomNavigationStyle">@style/OneSplit.BottomNavigation</item>
+        <item name="floatingActionButtonStyle">@style/OneSplit.Fab</item>
+        <item name="bottomSheetDialogTheme">@style/OneSplit.BottomSheetDialog</item>
+        <item name="tabStyle">@style/Widget.Design.TabLayout.Light</item>
+    </style>
+
+    <style name="OneSplit.CollapsingToolbar" parent="Widget.Design.Light.CollapsingToolbar">
+        <item name="android:background">?attr/pageColor</item>
+        <item name="statusBarScrim">@null</item>
+    </style>
+
+    <style name="OneSplit.BottomNavigation" parent="Widget.Design.Light.BottomNavigationView">
+        <item name="android:background">?attr/pageColor</item>
+        <item name="itemIconTint">@color/nav_item</item>
+        <item name="itemTextColor">@color/nav_item</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+
+    <style name="OneSplit.BottomSheetDialog" parent="Theme.AppCompat.Light.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Design.BottomSheetDialog</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="bottomSheetStyle">@style/OneSplit.BottomSheet</item>
+        <item name="pageColor">@color/page</item>
+        <item name="cardColor">@color/card</item>
+        <item name="dividerColor">@color/divider</item>
+        <item name="positiveColor">@color/positive</item>
+        <item name="negativeColor">@color/negative</item>
+    </style>
+
+    <style name="OneSplit.BottomSheet" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@drawable/bg_sheet</item>
+        <item name="behavior_skipCollapsed">true</item>
+        <item name="android:maxWidth">@dimen/sheet_max_width</item>
+    </style>
+
+    <style name="OneSplit.Fab" parent="Widget.Design.FloatingActionButton">
+        <item name="backgroundTint">?attr/colorPrimaryDark</item>
+        <item name="tint">@color/on_accent</item>
+        <item name="android:stateListAnimator">?attr/seslSmallTouchAnimator</item>
+    </style>
+
+    <style name="Animation.OneSplit.Activity" parent="@android:style/Animation.Activity" />
+
+    <!-- Laid over the dark theme only. -->
+    <style name="Overlay.PureBlack" parent="">
+        <item name="pageColor">#000000</item>
+        <item name="cardColor">#0E0E10</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="roundedCornerColor">#000000</item>
+    </style>
+
+    <style name="Accent.Blue" parent="">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorPrimaryDark">@color/accent_blue</item>
+        <item name="colorAccent">@color/accent_blue</item>
+        <item name="colorControlActivated">@color/accent_blue</item>
+    </style>
+
+    <style name="Accent.Teal" parent="">
+        <item name="colorPrimary">@color/accent_teal</item>
+        <item name="colorPrimaryDark">@color/accent_teal</item>
+        <item name="colorAccent">@color/accent_teal</item>
+        <item name="colorControlActivated">@color/accent_teal</item>
+    </style>
+
+    <style name="Accent.Green" parent="">
+        <item name="colorPrimary">@color/accent_green</item>
+        <item name="colorPrimaryDark">@color/accent_green</item>
+        <item name="colorAccent">@color/accent_green</item>
+        <item name="colorControlActivated">@color/accent_green</item>
+    </style>
+
+    <style name="Accent.Olive" parent="">
+        <item name="colorPrimary">@color/accent_olive</item>
+        <item name="colorPrimaryDark">@color/accent_olive</item>
+        <item name="colorAccent">@color/accent_olive</item>
+        <item name="colorControlActivated">@color/accent_olive</item>
+    </style>
+
+    <style name="Accent.Orange" parent="">
+        <item name="colorPrimary">@color/accent_orange</item>
+        <item name="colorPrimaryDark">@color/accent_orange</item>
+        <item name="colorAccent">@color/accent_orange</item>
+        <item name="colorControlActivated">@color/accent_orange</item>
+    </style>
+
+    <style name="Accent.Red" parent="">
+        <item name="colorPrimary">@color/accent_red</item>
+        <item name="colorPrimaryDark">@color/accent_red</item>
+        <item name="colorAccent">@color/accent_red</item>
+        <item name="colorControlActivated">@color/accent_red</item>
+    </style>
+
+    <style name="Accent.Pink" parent="">
+        <item name="colorPrimary">@color/accent_pink</item>
+        <item name="colorPrimaryDark">@color/accent_pink</item>
+        <item name="colorAccent">@color/accent_pink</item>
+        <item name="colorControlActivated">@color/accent_pink</item>
+    </style>
+
+    <style name="Accent.Purple" parent="">
+        <item name="colorPrimary">@color/accent_purple</item>
+        <item name="colorPrimaryDark">@color/accent_purple</item>
+        <item name="colorAccent">@color/accent_purple</item>
+        <item name="colorControlActivated">@color/accent_purple</item>
+    </style>
+
+    <style name="Accent.Graphite" parent="">
+        <item name="colorPrimary">@color/accent_graphite</item>
+        <item name="colorPrimaryDark">@color/accent_graphite</item>
+        <item name="colorAccent">@color/accent_graphite</item>
+        <item name="colorControlActivated">@color/accent_graphite</item>
+    </style>
+
+    <style name="Accent.Custom" parent="">
+        <item name="colorPrimary">@color/accent_custom</item>
+        <item name="colorPrimaryDark">@color/accent_custom</item>
+        <item name="colorAccent">@color/accent_custom</item>
+        <item name="colorControlActivated">@color/accent_custom</item>
+    </style>
+
+    <style name="Accent.System" parent="">
+        <item name="colorPrimary">@color/accent_system</item>
+        <item name="colorPrimaryDark">@color/accent_system</item>
+        <item name="colorAccent">@color/accent_system</item>
+        <item name="colorControlActivated">@color/accent_system</item>
+    </style>
+
+    <!-- Text -->
+    <style name="Text" parent="">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:fontFamily">sec</item>
+    </style>
+    <style name="Text.Title"><item name="android:textSize">17sp</item></style>
+    <style name="Text.Body"><item name="android:textSize">15sp</item></style>
+    <style name="Text.Secondary">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+    <style name="Text.Header">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+    <style name="Text.Amount">
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="Text.Hero">
+        <item name="android:textSize">32sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+
+    <!-- Form building blocks -->
+    <style name="Form.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_card</item>
+    </style>
+    <style name="Form.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+    </style>
+    <style name="Form.Row.Clickable">
+        <item name="android:background">?attr/listChoiceBackgroundIndicator</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="Form.Label" parent="Text.Title">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">12dp</item>
+    </style>
+    <style name="Form.Value" parent="Text.Body">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxWidth">200dp</item>
+        <item name="android:gravity">end</item>
+        <item name="android:textColor">?attr/colorPrimaryDark</item>
+    </style>
+    <style name="Form.Section" parent="Text.Header">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">20dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:accessibilityHeading" tools:targetApi="p">true</item>
+    </style>
+    <style name="Form.Divider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1px</item>
+        <item name="android:layout_marginStart">20dp</item>
+        <item name="android:layout_marginEnd">20dp</item>
+        <item name="android:background">?attr/dividerColor</item>
+    </style>
+
+    <style name="Bar" parent="Widget.AppCompat.ProgressBar.Horizontal">
+        <item name="android:minHeight">12dp</item>
+        <item name="android:maxHeight">12dp</item>
+        <item name="android:progressTint">?attr/colorPrimaryDark</item>
+        <item name="android:indeterminateTint">?attr/colorPrimaryDark</item>
+    </style>
+    <style name="PrimaryButton" parent="Widget.AppCompat.Button">
+        <item name="android:backgroundTint">?attr/colorPrimaryDark</item>
+        <item name="android:textColor">@color/on_accent</item>
+    </style>
+    <style name="Form.Field" parent="Widget.AppCompat.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:background">@null</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textColorHint">?android:attr/textColorHint</item>
+    </style>
+    <style name="Form.Amount" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@null</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:gravity">end|center_vertical</item>
+        <item name="android:inputType">numberDecimal</item>
+        <item name="android:maxLength">16</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textColorHint">?android:attr/textColorHint</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Form.Action" parent="Text.Title">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:textColor">?attr/colorPrimaryDark</item>
+        <item name="android:background">?attr/listChoiceBackgroundIndicator</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="Form.Problem" parent="Text.Body">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">16dp</item>
+        <item name="android:textColor">?attr/negativeColor</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="Shortcut" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">88dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">?attr/listChoiceBackgroundIndicator</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="Preset" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:textColor">?attr/colorPrimaryDark</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- One UI's text-only bar for Cancel and Save. -->
+    <style name="OneSplit.BottomActions" parent="Widget.Design.Light.BottomNavigationView.Text">
+        <item name="android:background">?attr/pageColor</item>
+    </style>
+</resources>

@@ -1,0 +1,99 @@
+package com.onesplit.app.ui.expense
+
+import android.os.Bundle
+import android.view.MenuItem
+import android.view.View
+import androidx.core.os.bundleOf
+import androidx.lifecycle.lifecycleScope
+import com.onesplit.app.R
+import com.onesplit.app.app
+import com.onesplit.app.data.ExpenseItem
+import com.onesplit.app.data.Ledger
+import com.onesplit.app.domain.Adjustment
+import com.onesplit.app.domain.Money
+import com.onesplit.app.domain.SplitCalculator
+import com.onesplit.app.ui.Avatar
+import com.onesplit.app.ui.ListScreen
+import com.onesplit.app.ui.Row
+import com.onesplit.app.ui.confirm
+import com.onesplit.app.ui.icon
+import com.onesplit.app.ui.label
+import com.onesplit.app.ui.medium
+import com.onesplit.app.ui.observe
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+class ExpenseDetailFragment : ListScreen() {
+    override val menu = R.menu.expense
+    private val id get() = requireArguments().getLong("id")
+    private val repository get() = requireContext().app.repository
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        observe(repository.ledger.filterNotNull().map { it to repository.items(id) }) { (ledger, items) -> show(ledger, items) }
+    }
+
+    override fun onMenuItem(item: MenuItem): Boolean {
+        if (item.itemId == R.id.edit) main.open(ExpenseEditFragment.edit(id))
+        else confirm(R.string.delete_expense, R.string.delete_expense_message, R.string.delete) {
+            main.lifecycleScope.launch { repository.deleteExpense(id) }
+        }
+        return true
+    }
+
+    private fun show(ledger: Ledger, items: List<ExpenseItem>) {
+        val expense = ledger.expense[id] ?: return main.back()
+        fun money(amount: Long) = Money.format(amount, expense.currency)
+        fun name(person: Long) = if (person == ledger.me?.id) getString(R.string.you) else ledger.name(person)
+        setTitle(expense.title, money(expense.total))
+        val shares = ledger.sharesOf[id].orEmpty()
+        val group = expense.groupId?.let { ledger.group[it] }
+        adapter.submit(buildList {
+            add(Row.Item("total", money(expense.total), "${getString(expense.category.label)} · ${LocalDate.ofEpochDay(expense.date).medium()}", Avatar.of(expense.category)))
+            add(Row.Item("group", group?.name ?: getString(R.string.personal), avatar = Avatar(icon = group?.kind?.icon ?: R.drawable.ic_person, hue = group?.kind?.ordinal ?: 0)))
+            if (group != null) {
+                add(Row.Header(getString(R.string.paid_by)))
+                shares.filter { it.paid > 0 }.mapTo(this) {
+                    Row.Item("paid:${it.personId}", name(it.personId), avatar = Avatar.of(ledger.person[it.personId]), end = money(it.paid))
+                }
+                add(Row.Header(getString(R.string.split_heading, getString(expense.splitMode.label).lowercase())))
+                shares.filter { it.included }.mapTo(this) {
+                    Row.Item("owed:${it.personId}", name(it.personId), avatar = Avatar.of(ledger.person[it.personId]), end = money(it.owed))
+                }
+            }
+            if (items.isNotEmpty()) {
+                add(Row.Header(getString(R.string.items)))
+                items.mapTo(this) { item ->
+                    Row.Item(
+                        "item:${item.id}", if (item.quantity > 1) "${item.quantity} × ${item.name}" else item.name,
+                        item.peopleIds().takeIf { group != null }?.joinToString { name(it) }, end = money(item.unitPrice * item.quantity),
+                    )
+                }
+            }
+            val charges = expense.charges.toDomain()
+            if (!charges.isEmpty) {
+                val totals = SplitCalculator.totals(expense.subtotal, charges)
+                add(Row.Header(getString(R.string.bill)))
+                add(Row.Item("subtotal", getString(R.string.subtotal), end = money(totals.subtotal)))
+                fun charge(label: Int, value: Adjustment, amount: String) {
+                    if (!value.isZero) add(Row.Item("charge:$label", getString(label), if (value.percent) "${Money.formatHundredths(value.value)}%" else null, end = amount))
+                }
+                charge(R.string.discount, charges.discount, "−" + money(totals.discount))
+                charge(R.string.service_charge, charges.service, money(totals.service))
+                charge(R.string.tax, charges.tax, money(totals.tax))
+                charge(R.string.tip, charges.tip, money(totals.tip))
+                add(Row.Item("grand", getString(R.string.total), end = money(totals.total)))
+            }
+            if (expense.notes.isNotEmpty()) {
+                add(Row.Header(getString(R.string.notes)))
+                add(Row.Item("notes", expense.notes))
+            }
+        })
+    }
+
+    companion object {
+        fun of(id: Long) = ExpenseDetailFragment().apply { arguments = bundleOf("id" to id) }
+    }
+}

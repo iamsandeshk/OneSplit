@@ -1,0 +1,10 @@
+<resources>
+    <!-- Behind everything, including the app bar and the bottom navigation. -->
+    <attr name="pageColor" format="color" />
+    <!-- The rounded containers that content sits in. -->
+    <attr name="cardColor" format="color" />
+    <attr name="dividerColor" format="color" />
+    <!-- Money coming to the user, and money they owe. -->
+    <attr name="positiveColor" format="color" />
+    <attr name="negativeColor" format="color" />
+</resources>

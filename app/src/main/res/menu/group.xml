@@ -1,0 +1,29 @@
+<menu
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/statistics"
+        android:title="@string/statistics"
+        android:icon="@drawable/ic_chart"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/edit"
+        android:title="@string/edit_group"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/export_pdf"
+        android:title="@string/export_pdf"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/export_csv"
+        android:title="@string/export_csv"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/archive"
+        android:title="@string/archive"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/delete"
+        android:title="@string/delete_group"
+        app:showAsAction="never" />
+</menu>
