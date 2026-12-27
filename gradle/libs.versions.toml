@@ -1,0 +1,88 @@
+[versions]
+agp = "9.3.2"
+kotlin = "2.3.21"
+ksp = "2.3.16"
+
+# SESL9 (One UI 9). These must move together: they are the revisions declared by
+# tribalfs/sesl-androidx@3305971 and tribalfs/sesl-material-components-android@c147277.
+sesl-core = "1.19.0+1.0.29-sesl9+rev6"
+sesl-customview = "1.2.0-rc01+1.0.1-sesl9+rev0"
+sesl-coordinatorlayout = "1.3.0+1.0.6-sesl9+rev0"
+sesl-drawerlayout = "1.2.0+1.0.5-sesl9+rev1"
+sesl-viewpager = "1.1.0-beta01+1.0.1-sesl9+rev0"
+sesl-viewpager2 = "1.1.0+1.0.5-sesl9+rev1"
+sesl-fragment = "1.9.0+1.0.6-sesl9+rev2"
+sesl-appcompat = "1.8.0+1.0.38-sesl9+rev8"
+sesl-recyclerview = "1.4.0+1.0.25-sesl9+rev7"
+sesl-preference = "1.2.1+1.0.5-sesl9+rev1"
+sesl-slidingpanelayout = "1.2.0+1.0.2-sesl9+rev0"
+sesl-swiperefreshlayout = "1.2.0-alpha01+1.0.2-sesl9+rev1"
+sesl-picker-basic = "1.0.8+1.0.8-sesl9+rev3"
+sesl-picker-color = "1.0.8+1.0.8-sesl9+rev0"
+sesl-material = "1.14.0+1.0.47-sesl9+rev14"
+
+lifecycle = "2.11.0"
+room = "2.8.5"
+work = "2.11.2"
+biometric = "1.1.0"
+coroutines = "1.10.2"
+serialization = "1.9.0"
+mlkit-text = "16.0.1"
+zxing = "3.5.4"
+exifinterface = "1.4.2"
+junit = "4.13.2"
+robolectric = "4.18.1"
+androidx-test-core = "1.7.0"
+androidx-test-junit = "1.3.0"
+
+[libraries]
+sesl-core = { module = "sesl.androidx.core:core", version.ref = "sesl-core" }
+sesl-customview = { module = "sesl.androidx.customview:customview", version.ref = "sesl-customview" }
+sesl-coordinatorlayout = { module = "sesl.androidx.coordinatorlayout:coordinatorlayout", version.ref = "sesl-coordinatorlayout" }
+sesl-drawerlayout = { module = "sesl.androidx.drawerlayout:drawerlayout", version.ref = "sesl-drawerlayout" }
+sesl-viewpager = { module = "sesl.androidx.viewpager:viewpager", version.ref = "sesl-viewpager" }
+sesl-viewpager2 = { module = "sesl.androidx.viewpager2:viewpager2", version.ref = "sesl-viewpager2" }
+sesl-fragment = { module = "sesl.androidx.fragment:fragment", version.ref = "sesl-fragment" }
+sesl-appcompat = { module = "sesl.androidx.appcompat:appcompat", version.ref = "sesl-appcompat" }
+sesl-recyclerview = { module = "sesl.androidx.recyclerview:recyclerview", version.ref = "sesl-recyclerview" }
+sesl-preference = { module = "sesl.androidx.preference:preference", version.ref = "sesl-preference" }
+sesl-slidingpanelayout = { module = "sesl.androidx.slidingpanelayout:slidingpanelayout", version.ref = "sesl-slidingpanelayout" }
+sesl-swiperefreshlayout = { module = "sesl.androidx.swiperefreshlayout:swiperefreshlayout", version.ref = "sesl-swiperefreshlayout" }
+sesl-picker-basic = { module = "sesl.androidx.picker:picker-basic", version.ref = "sesl-picker-basic" }
+sesl-picker-color = { module = "sesl.androidx.picker:picker-color", version.ref = "sesl-picker-color" }
+sesl-material = { module = "sesl.com.google.android.material:material", version.ref = "sesl-material" }
+
+lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
+lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycle" }
+lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
+work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "mlkit-text" }
+zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
+exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
+androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-junit" }
+
+[bundles]
+sesl = [
+    "sesl-core", "sesl-customview", "sesl-coordinatorlayout", "sesl-drawerlayout", "sesl-viewpager",
+    "sesl-viewpager2", "sesl-fragment", "sesl-appcompat", "sesl-recyclerview", "sesl-preference",
+    "sesl-slidingpanelayout", "sesl-swiperefreshlayout", "sesl-picker-basic", "sesl-picker-color",
+    "sesl-material",
+]
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+room = { id = "androidx.room", version.ref = "room" }

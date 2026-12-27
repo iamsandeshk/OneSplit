@@ -1,0 +1,31 @@
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/listChoiceBackgroundIndicator"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/Form.Row">
+
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/avatar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="12dp" />
+        <TextView
+            android:id="@+id/title"
+            style="@style/Form.Label" />
+        <CheckBox
+            android:id="@+id/check"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@null"
+            android:clickable="false"
+            android:focusable="false"
+            android:saveEnabled="false" />
+    </LinearLayout>
+    <View
+        android:id="@+id/divider"
+        style="@style/Form.Divider"
+        android:layout_marginStart="68dp" />
+</LinearLayout>

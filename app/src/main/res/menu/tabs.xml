@@ -1,0 +1,23 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/tab_home"
+        android:icon="@drawable/nav_home"
+        android:title="@string/home"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/tab_groups"
+        android:icon="@drawable/nav_groups"
+        android:title="@string/groups"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/tab_activity"
+        android:icon="@drawable/nav_activity"
+        android:title="@string/activity"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/tab_settings"
+        android:icon="@drawable/nav_settings"
+        android:title="@string/settings"
+        app:showAsAction="always" />
+</menu>

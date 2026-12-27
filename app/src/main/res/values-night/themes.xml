@@ -1,0 +1,48 @@
+<resources>
+    <!--
+        Everything inherits from SESL AppCompat. No Theme.Material3 or Theme.MaterialComponents is
+        used anywhere, so no Material 3 widget style can be picked up by default.
+    -->
+    <style name="Theme.OneSplit" parent="Theme.AppCompat.NoActionBar">
+        <item name="pageColor">@color/page</item>
+        <item name="cardColor">@color/card</item>
+        <item name="dividerColor">@color/divider</item>
+        <item name="positiveColor">@color/positive</item>
+        <item name="negativeColor">@color/negative</item>
+        <item name="roundedCornerColor">?attr/pageColor</item>
+        <item name="android:windowBackground">?attr/pageColor</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/Animation.OneSplit.Activity</item>
+        <item name="collapsingToolbarLayoutStyle">@style/OneSplit.CollapsingToolbar</item>
+        <item name="bottomNavigationStyle">@style/OneSplit.BottomNavigation</item>
+        <item name="floatingActionButtonStyle">@style/OneSplit.Fab</item>
+        <item name="bottomSheetDialogTheme">@style/OneSplit.BottomSheetDialog</item>
+        <item name="tabStyle">@style/Widget.Design.TabLayout</item>
+    </style>
+
+    <style name="OneSplit.CollapsingToolbar" parent="Widget.Design.CollapsingToolbar">
+        <item name="android:background">?attr/pageColor</item>
+        <item name="statusBarScrim">@null</item>
+    </style>
+
+    <!-- SESL9's floating capsule. TabBar adds the pill behind the selected tab. -->
+    <style name="OneSplit.BottomNavigation" parent="Widget.Design.BottomNavigationView.Floating.BlurBackground.IconText" />
+
+    <style name="OneSplit.BottomSheetDialog" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Design.BottomSheetDialog</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="bottomSheetStyle">@style/OneSplit.BottomSheet</item>
+        <item name="pageColor">@color/page</item>
+        <item name="cardColor">@color/card</item>
+        <item name="dividerColor">@color/divider</item>
+        <item name="positiveColor">@color/positive</item>
+        <item name="negativeColor">@color/negative</item>
+    </style>
+
+    <!-- One UI's text-only bar for Cancel and Save. -->
+    <style name="OneSplit.BottomActions" parent="Widget.Design.BottomNavigationView.Text">
+        <item name="android:background">?attr/pageColor</item>
+    </style>
+</resources>

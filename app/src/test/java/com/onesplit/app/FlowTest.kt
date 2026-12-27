@@ -1,0 +1,281 @@
+package com.onesplit.app
+
+import android.view.View
+import android.widget.EditText
+import android.widget.TextView
+import androidx.core.view.children
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.onesplit.app.data.Prefs
+import com.onesplit.app.domain.SplitMode
+import com.onesplit.app.ui.expense.*
+import com.onesplit.app.ui.groups.*
+import com.onesplit.app.ui.settle.SettleFragment
+import com.onesplit.app.ui.themeColor
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** Drives the real activity through what a user does most, including rotation and theme changes. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w360dp-h780dp-xhdpi")
+class FlowTest : ScreenTest() {
+    @Before fun setUp() = seed()
+
+    private fun field(id: Int) = detail()!!.requireView().findViewById<EditText>(id)
+    private fun press(id: Int) = on { detailNow(it).requireView().findViewById<View>(id).performClick() }
+    private fun detailNow(activity: com.onesplit.app.ui.MainActivity) = activity.supportFragmentManager.findFragmentById(R.id.detail_host)!!
+    private fun saveForm() = on {
+        detailNow(it).requireView().findViewById<BottomNavigationView>(R.id.actions).findViewById<View>(R.id.save).performClick()
+    }
+    private fun people() = detail()!!.requireView().findViewById<android.view.ViewGroup>(R.id.people).children.toList()
+
+    @Test fun addingAnExpenseChangesTheBalance() {
+        launch()
+        val before = runBlocking { app.repository.snapshot() }.myNet(goa)
+        open(ExpenseEditFragment.new(goa))
+        on { field2(it, R.id.amount).setText("1000"); field2(it, R.id.name).setText("Taxi") }
+        assertTrue(detailTexts().toString(), "₹250" in detailTexts())
+        on { it.recreate() }
+        assertEquals("Taxi", field(R.id.name).text.toString())
+        assertEquals("1000", field(R.id.amount).text.toString())
+        saveForm()
+        assertNull(detail())
+        assertEquals(before + 75000, runBlocking { app.repository.snapshot() }.myNet(goa))
+    }
+
+    private fun field2(activity: com.onesplit.app.ui.MainActivity, id: Int) = detailNow(activity).requireView().findViewById<EditText>(id)
+
+    @Test fun unequalSplitIsCheckedBeforeSaving() {
+        launch()
+        open(ExpenseEditFragment.new(goa))
+        val count = runBlocking { app.repository.snapshot() }.expenses.size
+        on { field2(it, R.id.amount).setText("1000") }
+        on { (detailNow(it) as ExpenseEditFragment).model.setMode(SplitMode.PERCENT) }
+        assertEquals("25", people()[0].findViewById<EditText>(R.id.input).text.toString())
+        on { people2(it)[0].findViewById<EditText>(R.id.input).setText("40") }
+        assertTrue(detailTexts().any { it == "15% too much assigned" })
+        saveForm()
+        assertNotNull(detail())
+        assertEquals(count, runBlocking { app.repository.snapshot() }.expenses.size)
+        on { people2(it)[1].findViewById<EditText>(R.id.input).setText("10") }
+        assertTrue("₹400" in detailTexts())
+        // Leaving someone out takes them off the bill.
+        on { people2(it)[1].performClick() }
+        assertTrue(detailTexts().any { it == "10% left to assign" })
+        on { people2(it)[0].findViewById<EditText>(R.id.input).setText("50") }
+        saveForm()
+        assertNull(detail())
+        val ledger = runBlocking { app.repository.snapshot() }
+        assertEquals(count + 1, ledger.expenses.size)
+        val saved = ledger.expenses.maxBy { it.id }
+        assertEquals(setOf(50000L, 25000L), ledger.sharesOf[saved.id]!!.filter { it.included }.map { it.owed }.toSet())
+        assertEquals("Other", saved.title)
+    }
+
+    private fun people2(activity: com.onesplit.app.ui.MainActivity) =
+        detailNow(activity).requireView().findViewById<android.view.ViewGroup>(R.id.people).children.toList()
+
+    @Test fun leavingATypedExpenseAsksFirst() {
+        launch()
+        val back = { on { it.onBackPressedDispatcher.onBackPressed() } }
+        open(ExpenseEditFragment.new(goa))
+        back()
+        assertNull(detail())
+        open(ExpenseEditFragment.edit(dinner))
+        back()
+        assertNull(detail())
+        open(GroupEditFragment.of(goa))
+        back()
+        assertNull(detail())
+        open(ExpenseEditFragment.new(goa))
+        on { field2(it, R.id.amount).setText("12") }
+        back()
+        assertTrue(detail() is ExpenseEditFragment)
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        on { dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick() }
+        assertNull(detail())
+    }
+
+    @Test fun itemSheetAddsALine() {
+        launch()
+        open(ExpenseEditFragment.edit(dinner))
+        press(R.id.add_item)
+        on {
+            val sheet = detailNow(it).childFragmentManager.fragments.filterIsInstance<ItemSheet>().single().requireView()
+            sheet.findViewById<EditText>(R.id.name).setText("Lassi")
+            sheet.findViewById<EditText>(R.id.quantity).setText("4")
+            sheet.findViewById<EditText>(R.id.price).setText("50")
+            sheet.findViewById<View>(R.id.done).performClick()
+        }
+        assertTrue("4 × Lassi" in detailTexts())
+        assertEquals("2160", field(R.id.amount).text.toString())
+        saveForm()
+        assertEquals(4, runBlocking { app.repository.items(dinner) }.size)
+    }
+
+    @Test fun settlingClearsTheDebt() {
+        launch()
+        val ledger = runBlocking { app.repository.snapshot() }
+        val mine = ledger.transfers(ledger.group[goa]!!).first { it.from == ledger.me!!.id }
+        open(SettleFragment.of(goa, mine.from, mine.to, mine.amount))
+        assertEquals(View.VISIBLE, on { detailNow(it).requireView().findViewById<View>(R.id.qr).visibility })
+        saveForm()
+        assertNull(detail())
+        assertEquals(0L, runBlocking { app.repository.snapshot() }.myNet(goa))
+    }
+
+    @Test fun creatingAGroup() {
+        launch()
+        open(GroupEditFragment.of(0))
+        saveForm()
+        assertTrue(detail() is GroupEditFragment)
+        on { field2(it, R.id.name).setText("Book club") }
+        on { people2(it)[1].performClick() }
+        saveForm()
+        assertTrue(detail() is GroupDetailFragment)
+        val ledger = runBlocking { app.repository.snapshot() }
+        assertEquals(2, ledger.members(ledger.groups.single { it.name == "Book club" }.id).size)
+    }
+
+    @Test fun pillFollowsTheSelectedTab() {
+        launch()
+        on { redraw(it) }
+        for (id in listOf(R.id.tab_activity, R.id.tab_home, R.id.tab_settings)) {
+            tab(id)
+            on { redraw(it) }
+            on {
+                val bar = it.findViewById<com.onesplit.app.ui.TabBar>(R.id.navigation)
+                val tab = bar.findViewById<View>(id)
+                val center = tab.left + (tab.parent as View).left + tab.width / 2f
+                assertEquals(center, bar.pill.centerX(), 1f)
+            }
+        }
+    }
+
+    @Test fun tabsKeepTheirScrollPositionAcrossSwitchesAndRotation() {
+        launch()
+        fun home() = on { it.supportFragmentManager.findFragmentByTag("home") }
+        on { list(it.supportFragmentManager.findFragmentByTag("home")).scrollBy(0, 500) }
+        fun offset() = on { a -> list(a.supportFragmentManager.findFragmentByTag("home")).computeVerticalScrollOffset() }
+        val before = offset()
+        assertTrue(before > 0)
+        tab(R.id.tab_groups)
+        assertTrue("hidden", home()!!.isHidden)
+        tab(R.id.tab_home)
+        assertEquals(before, offset())
+        tab(R.id.tab_activity)
+        on { it.recreate() }
+        assertEquals(R.id.tab_activity, on { it.findViewById<BottomNavigationView>(R.id.navigation).selectedItemId })
+        assertTrue(home()!!.isHidden)
+        tab(R.id.tab_home)
+        assertEquals(before, offset())
+    }
+
+    @Test fun backReturnsThroughTheStack() {
+        launch()
+        tab(R.id.tab_groups)
+        open(GroupDetailFragment.of(goa))
+        open(ExpenseDetailFragment.of(dinner))
+        on { it.onBackPressedDispatcher.onBackPressed() }
+        assertTrue(detail() is GroupDetailFragment)
+        on { it.onBackPressedDispatcher.onBackPressed() }
+        assertNull(detail())
+        assertEquals(R.id.tab_groups, on { it.findViewById<BottomNavigationView>(R.id.navigation).selectedItemId })
+    }
+
+    @Test fun deletingWhatIsOpenClosesIt() {
+        launch()
+        open(GroupDetailFragment.of(goa))
+        open(ExpenseDetailFragment.of(dinner))
+        runBlocking { app.repository.deleteExpense(dinner) }
+        settle()
+        assertTrue(detail() is GroupDetailFragment)
+        runBlocking { app.repository.deleteGroup(goa) }
+        settle()
+        assertNull(detail())
+    }
+
+    @Test fun rotatingToLandscapeKeepsTheScreen() {
+        launch()
+        open(GroupDetailFragment.of(goa, balances = true))
+        RuntimeEnvironment.setQualifiers("+land")
+        on { it.recreate() }
+        assertTrue(detail() is GroupDetailFragment)
+        assertEquals(View.VISIBLE, on { detailNow(it).requireView().findViewById<View>(R.id.balances).visibility })
+    }
+
+    @Test fun pureBlackAndAccentApplyFromTheStart() {
+        app.prefs.theme = Prefs.THEME_BLACK
+        app.prefs.accent = "pink"
+        com.onesplit.app.ui.Appearance.applyNightMode(app.prefs)
+        launch()
+        assertEquals(0xFF000000.toInt(), on { it.themeColor(R.attr.pageColor) })
+        assertEquals(on { it.getColor(R.color.accent_pink) }, on { it.themeColor(androidx.appcompat.R.attr.colorPrimary) })
+    }
+
+    @Test fun changingThemeWhileRunningKeepsTheScreen() {
+        launch()
+        open(GroupDetailFragment.of(goa))
+        fun color(attr: Int) = on { it.themeColor(attr) }
+        val light = color(R.attr.cardColor)
+        on { app.prefs.theme = Prefs.THEME_BLACK; com.onesplit.app.ui.Appearance.applyNightMode(app.prefs); it.restyleIfNeeded() }
+        assertEquals(0xFF000000.toInt(), color(R.attr.pageColor))
+        assertTrue(light != color(R.attr.cardColor))
+        val before = color(androidx.appcompat.R.attr.colorPrimary)
+        on { app.prefs.accent = "pink"; it.restyleIfNeeded() }
+        assertTrue(before != color(androidx.appcompat.R.attr.colorPrimary))
+        assertTrue(detail() is GroupDetailFragment)
+    }
+
+    @Test fun appLockHidesEverything() {
+        app.prefs.store.edit().putBoolean(Prefs.LOCK, true).commit()
+        val manager = org.robolectric.shadow.api.Shadow.extract<org.robolectric.shadows.ShadowBiometricManager>(
+            app.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
+        )
+        manager.setCanAuthenticate(true)
+        launch()
+        assertEquals(View.VISIBLE, on { it.findViewById<View>(R.id.lock).visibility })
+        assertEquals(View.INVISIBLE, on { it.findViewById<View>(R.id.panes).visibility })
+    }
+
+    @Config(qualifiers = "w900dp-h700dp-land-hdpi")
+    @Test fun tabletShowsBothPanes() {
+        launch()
+        assertEquals(View.VISIBLE, on { it.findViewById<View>(R.id.detail_empty).visibility })
+        open(GroupDetailFragment.of(goa))
+        assertEquals(View.GONE, on { it.findViewById<View>(R.id.detail_empty).visibility })
+        val (tabs, detail) = on { it.findViewById<View>(R.id.tab_pane).width to it.findViewById<View>(R.id.detail_host).width }
+        assertTrue("$tabs $detail", tabs in 1 until detail)
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class AppearanceTest {
+    /** The run-time replacement has no qualifiers, so a night variant would hide it in dark themes. */
+    @Test fun customAccentHasNoNightVariant() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val colors = listOf("notnight", "night").map {
+            org.robolectric.RuntimeEnvironment.setQualifiers("+$it")
+            app.getColor(R.color.accent_custom)
+        }
+        assertEquals(colors[0], colors[1])
+    }
+
+    @Test fun anyAccentStaysReadable() {
+        for (dark in listOf(false, true)) for (color in listOf(-1, 0, 0xFFE600, 0x00FF00, 0x0000FF, 0x777777)) {
+            val card = (if (dark) 0xFF17171A else 0xFFFCFCFF).toInt()
+            val contrast = androidx.core.graphics.ColorUtils.calculateContrast(com.onesplit.app.ui.Appearance.readable(color, dark), card)
+            assertTrue("$color $dark $contrast", contrast >= 4.5)
+        }
+    }
+}

@@ -1,0 +1,122 @@
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:defaultFocusHighlightEnabled="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/page_margin"
+        android:paddingBottom="24dp">
+
+        <com.onesplit.app.ui.CardLayout style="@style/Form.Card">
+            <LinearLayout
+                style="@style/Form.Row"
+                android:minHeight="88dp">
+                <TextView
+                    android:id="@+id/currency"
+                    style="@style/Text.Title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:textColor="?android:attr/textColorSecondary" />
+                <EditText
+                    android:id="@+id/amount"
+                    style="@style/Form.Amount"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="0"
+                    android:importantForAutofill="no" />
+            </LinearLayout>
+            <View style="@style/Form.Divider" />
+            <LinearLayout
+                android:id="@+id/from_row"
+                style="@style/Form.Row.Clickable">
+                <TextView
+                    style="@style/Form.Label"
+                    android:text="@string/from" />
+                <TextView
+                    android:id="@+id/from"
+                    style="@style/Form.Value" />
+            </LinearLayout>
+            <View style="@style/Form.Divider" />
+            <LinearLayout
+                android:id="@+id/to_row"
+                style="@style/Form.Row.Clickable">
+                <TextView
+                    style="@style/Form.Label"
+                    android:text="@string/to" />
+                <TextView
+                    android:id="@+id/to"
+                    style="@style/Form.Value" />
+            </LinearLayout>
+            <View style="@style/Form.Divider" />
+            <LinearLayout
+                android:id="@+id/method_row"
+                style="@style/Form.Row.Clickable">
+                <TextView
+                    style="@style/Form.Label"
+                    android:text="@string/method" />
+                <TextView
+                    android:id="@+id/method"
+                    style="@style/Form.Value" />
+            </LinearLayout>
+            <View style="@style/Form.Divider" />
+            <LinearLayout
+                android:id="@+id/date_row"
+                style="@style/Form.Row.Clickable">
+                <TextView
+                    style="@style/Form.Label"
+                    android:text="@string/date" />
+                <TextView
+                    android:id="@+id/date"
+                    style="@style/Form.Value" />
+            </LinearLayout>
+        </com.onesplit.app.ui.CardLayout>
+        <LinearLayout
+            android:id="@+id/upi_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView
+                style="@style/Form.Section"
+                android:text="@string/method_upi" />
+            <com.onesplit.app.ui.CardLayout style="@style/Form.Card">
+                <ImageView
+                    android:id="@+id/qr"
+                    android:layout_width="200dp"
+                    android:layout_height="200dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="20dp"
+                    android:background="@android:color/white"
+                    android:scaleType="fitCenter" />
+                <TextView
+                    android:id="@+id/qr_hint"
+                    style="@style/Text.Secondary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="16dp" />
+                <Button
+                    android:id="@+id/pay"
+                    style="@style/PrimaryButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="20dp"
+                    android:minWidth="200dp"
+                    android:text="@string/pay_upi" />
+                <TextView
+                    android:id="@+id/add_upi"
+                    style="@style/Form.Action" />
+            </com.onesplit.app.ui.CardLayout>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

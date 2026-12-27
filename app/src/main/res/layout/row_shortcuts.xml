@@ -1,0 +1,77 @@
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp">
+
+    <LinearLayout
+        android:id="@+id/scan"
+        style="@style/Shortcut">
+
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_0"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
+        <TextView
+            style="@style/Text.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/scan"
+            android:textColor="?android:attr/textColorPrimary" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/personal"
+        style="@style/Shortcut">
+
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_1"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
+        <TextView
+            style="@style/Text.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/spending"
+            android:textColor="?android:attr/textColorPrimary" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/stats"
+        style="@style/Shortcut">
+
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_2"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
+        <TextView
+            style="@style/Text.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/statistics"
+            android:textColor="?android:attr/textColorPrimary" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/recurring"
+        style="@style/Shortcut">
+
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_3"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
+        <TextView
+            style="@style/Text.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/recurring"
+            android:textColor="?android:attr/textColorPrimary" />
+    </LinearLayout>
+</LinearLayout>
