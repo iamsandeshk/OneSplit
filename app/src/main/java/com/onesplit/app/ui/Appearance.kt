@@ -44,14 +44,12 @@ object Appearance {
         )
     }
 
-    /** Call before super.onCreate(), so that the first inflated view already has the right colours. */
+    /**
+     * Call after super.onCreate(), where AppCompat may apply the plain theme again to switch night
+     * mode, and before any view is inflated.
+     */
     fun applyTo(activity: Activity, prefs: Prefs) {
-        // The activity's own configuration may not have the chosen night mode in it this early.
-        val dark = when (prefs.theme) {
-            Prefs.THEME_LIGHT -> false
-            Prefs.THEME_DARK, Prefs.THEME_BLACK -> true
-            else -> isDark(activity.applicationContext.resources.configuration)
-        }
+        val dark = isDark(activity.resources.configuration)
         if (dark && isPureBlack(prefs)) activity.theme.applyStyle(R.style.Overlay_PureBlack, true)
         var accent = prefs.accent
         if (accent == "system" && !systemAccentAvailable) accent = "blue"

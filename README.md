@@ -4,7 +4,7 @@ An offline Android app for tracking expenses and splitting bills, built with the
 versions of AndroidX and Material Components. It runs on any phone or tablet with Android 8 or
 later. It needs no root, no Samsung privileges and no internet permission.
 
-![Home, group, expense editor and statistics](docs/screenshots/overview.png)
+![Home, a group, an expense, groups in dark and statistics in pure black](docs/screenshots/overview.png)
 
 ## What it does
 
@@ -67,7 +67,8 @@ exclusions in place when adding a library, or the build fails with duplicate cla
 | `work` | Recurring expenses, reminders, notifications |
 | `util` | PDF and CSV export, text recognition |
 
-The four tabs stay alive side by side, which keeps their state and scroll position. Other pages
+`TabBar` is SESL9's floating bottom navigation plus the sliding pill behind the selected tab. The
+four tabs stay alive side by side, which keeps their state and scroll position. Other pages
 open over them on a phone and beside them from 840dp wide.
 
 Third-party licences are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

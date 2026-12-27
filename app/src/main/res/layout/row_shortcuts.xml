@@ -10,11 +10,10 @@
         android:id="@+id/scan"
         style="@style/Shortcut">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_camera" />
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_0"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
         <TextView
             style="@style/Text.Secondary"
             android:layout_width="wrap_content"
@@ -28,11 +27,10 @@
         android:id="@+id/personal"
         style="@style/Shortcut">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_wallet" />
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_1"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
         <TextView
             style="@style/Text.Secondary"
             android:layout_width="wrap_content"
@@ -46,11 +44,10 @@
         android:id="@+id/stats"
         style="@style/Shortcut">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_chart" />
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_2"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
         <TextView
             style="@style/Text.Secondary"
             android:layout_width="wrap_content"
@@ -64,11 +61,10 @@
         android:id="@+id/recurring"
         style="@style/Shortcut">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_repeat" />
+        <com.onesplit.app.ui.AvatarView
+            android:id="@+id/icon_3"
+            android:layout_width="44dp"
+            android:layout_height="44dp" />
         <TextView
             style="@style/Text.Secondary"
             android:layout_width="wrap_content"

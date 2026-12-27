@@ -26,12 +26,8 @@
         <item name="statusBarScrim">@null</item>
     </style>
 
-    <style name="OneSplit.BottomNavigation" parent="Widget.Design.Light.BottomNavigationView">
-        <item name="android:background">?attr/pageColor</item>
-        <item name="itemIconTint">@color/nav_item</item>
-        <item name="itemTextColor">@color/nav_item</item>
-        <item name="labelVisibilityMode">labeled</item>
-    </style>
+    <!-- SESL9's floating capsule. TabBar adds the pill behind the selected tab. -->
+    <style name="OneSplit.BottomNavigation" parent="Widget.Design.Light.BottomNavigationView.Floating.BlurBackground.IconText" />
 
     <style name="OneSplit.BottomSheetDialog" parent="Theme.AppCompat.Light.Dialog">
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -280,7 +276,7 @@
     </style>
     <style name="Shortcut" parent="">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">88dp</item>
+        <item name="android:layout_height">104dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:gravity">center</item>
         <item name="android:orientation">vertical</item>
@@ -292,6 +288,7 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">48dp</item>
         <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">3dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:paddingStart">0dp</item>
         <item name="android:paddingEnd">0dp</item>

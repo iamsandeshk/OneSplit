@@ -72,6 +72,9 @@ class ScanModel(private val app: App, saved: SavedStateHandle, groupId: Long?) :
             } catch (e: Exception) {
                 Log.w("Scan", "could not read receipt", e)
                 Status.FAILED
+            } finally {
+                // A photo taken for this is of no more use, and may show card details.
+                if (uri.scheme == "file") uri.path?.let(::File)?.delete()
             }
         }
     }

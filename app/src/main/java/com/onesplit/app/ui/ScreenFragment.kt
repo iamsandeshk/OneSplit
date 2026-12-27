@@ -8,6 +8,7 @@ import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.activity.addCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
@@ -16,6 +17,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
 import com.onesplit.app.R
 import com.onesplit.app.databinding.ScreenBinding
+import kotlinx.coroutines.flow.Flow
 
 /**
  * A page with a One UI expandable header over scrolling content. Tabs open with the header
@@ -43,7 +45,7 @@ abstract class ScreenFragment : Fragment() {
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             root.updatePadding(left = bars.left, top = bars.top, right = bars.right)
             screen.fab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = requireContext().dp(20) + if (isTab) 0 else bars.bottom
+                bottomMargin = bars.bottom + if (isTab) resources.getDimensionPixelSize(R.dimen.tab_bar_space) else requireContext().dp(20)
             }
             insets
         }
@@ -51,7 +53,7 @@ abstract class ScreenFragment : Fragment() {
             screen.toolbar.setNavigationIcon(androidx.appcompat.R.drawable.sesl_ic_ab_back_light)
             screen.toolbar.navigationIcon?.setTint(requireContext().themeColor(android.R.attr.textColorPrimary))
             screen.toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description)
-            screen.toolbar.setNavigationOnClickListener { main.back() }
+            screen.toolbar.setNavigationOnClickListener { main.onBackPressedDispatcher.onBackPressed() }
             // The page below must not react to touches that fall through gaps in this one.
             screen.root.isClickable = true
         }
@@ -102,8 +104,8 @@ abstract class ListScreen : ScreenFragment() {
         val list = inflater.inflate(R.layout.content_list, parent, false) as RecyclerView
         list.setUpRows(adapter)
         // Room to scroll the last row out from under the button.
-        if (hasFab) list.updatePadding(bottom = requireContext().dp(92))
-        if (!isTab) list.padForBottomInsets()
+        if (hasFab) list.updatePadding(bottom = requireContext().dp(84))
+        list.padForBottomInsets(isTab)
         return list
     }
 
@@ -120,15 +122,23 @@ abstract class FormScreen : ScreenFragment() {
         screen.actions.showIf(true)
         screen.actions.inflateMenu(R.menu.cancel_save)
         screen.actions.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.save) save() else main.back()
+            if (item.itemId == R.id.save) save() else main.onBackPressedDispatcher.onBackPressed()
             false
         }
+        // Only takes over while there is something to lose, so that predictive back works otherwise.
+        val ask = main.onBackPressedDispatcher.addCallback(viewLifecycleOwner, enabled = false) {
+            confirm(R.string.discard_title, R.string.discard_message, R.string.discard) { main.back() }
+        }
+        changed?.let { observe(it) { changed -> ask.isEnabled = changed } }
         ViewCompat.setOnApplyWindowInsetsListener(screen.actions) { bar, insets ->
             val type = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
             bar.updatePadding(bottom = insets.getInsets(type).bottom)
             insets
         }
     }
+
+    /** Whether leaving would lose something typed here. */
+    protected open val changed: Flow<Boolean>? = null
 
     protected abstract fun save()
 }

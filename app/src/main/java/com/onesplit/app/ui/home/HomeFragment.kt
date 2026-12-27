@@ -134,6 +134,10 @@ class HomeFragment : ListScreen() {
 
     private fun shortcuts() = Row.Custom("shortcuts", R.layout.row_shortcuts, null, bind = Click { view ->
         RowShortcutsBinding.bind(view).run {
+            icon0.avatar = Avatar(icon = R.drawable.ic_camera, hue = 0)
+            icon1.avatar = Avatar(icon = R.drawable.ic_wallet, hue = 2)
+            icon2.avatar = Avatar(icon = R.drawable.ic_chart, hue = 4)
+            icon3.avatar = Avatar(icon = R.drawable.ic_repeat, hue = 1)
             scan.setOnClickListener { main.open(ScanFragment.new(null)) }
             personal.setOnClickListener { main.open(PersonalFragment()) }
             stats.setOnClickListener { main.open(StatsFragment.of(null)) }

@@ -9,24 +9,31 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/tab_pane"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="vertical">
+            android:clipChildren="false">
 
             <FrameLayout
                 android:id="@+id/tab_host"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_height="match_parent" />
 
-            <com.google.android.material.bottomnavigation.BottomNavigationView
-                android:id="@+id/navigation"
+            <View
+                android:id="@+id/tab_fade"
                 android:layout_width="match_parent"
+                android:layout_height="@dimen/tab_bar_space"
+                android:layout_gravity="bottom" />
+
+            <com.onesplit.app.ui.TabBar
+                android:id="@+id/navigation"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="@dimen/tab_bar_margin"
                 app:menu="@menu/tabs" />
-        </LinearLayout>
+        </FrameLayout>
 
         <FrameLayout
             android:id="@+id/detail_host"

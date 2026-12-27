@@ -50,6 +50,11 @@ class ExpenseEditModel(
         State(draft, Repository.calculate(draft), ledger, repeat)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** The draft as it was opened. One handed over from a scan counts as unsaved from the start. */
+    val changed = combine(draft.filterNotNull(), repeat) { draft, repeat ->
+        repeat != null || initial != null || draft != saved.get<String>("original")?.let(::decode)
+    }
+
     init {
         if (draft.value == null) viewModelScope.launch {
             val ledger = repository.ledger.filterNotNull().first { it.me != null }
@@ -58,7 +63,10 @@ class ExpenseEditModel(
                 initial != null -> withGroup(decode(initial), ledger, groupId)
                 else -> withGroup(ExpenseDraft(currency = prefs.currency, date = LocalDate.now().toEpochDay()), ledger, groupId)
             }
-            if (loaded != null) set(loaded)
+            if (loaded != null) {
+                saved["original"] = json.encodeToString(ExpenseDraft.serializer(), loaded)
+                set(loaded)
+            }
         }
     }
 

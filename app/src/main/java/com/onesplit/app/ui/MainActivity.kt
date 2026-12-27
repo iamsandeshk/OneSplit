@@ -4,7 +4,11 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
+import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.ViewGroup.MarginLayoutParams
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.updateLayoutParams
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -13,7 +17,6 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
@@ -40,10 +43,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = app.prefs
         appearance = Appearance.signature(prefs)
-        Appearance.applyTo(this, prefs)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
+        Appearance.applyTo(this, prefs)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -56,9 +59,19 @@ class MainActivity : AppCompatActivity() {
             // As in Samsung's own apps: tapping the current tab goes back to the top of it.
             if (supportFragmentManager.backStackEntryCount > 0) closeDetails()
         }
-        ViewCompat.setOnApplyWindowInsetsListener(binding.navigation) { bar, insets ->
-            bar.updatePadding(bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom)
-            insets
+        val page = themeColor(R.attr.pageColor)
+        binding.tabFade.background = GradientDrawable(
+            GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(page, ColorUtils.setAlphaComponent(page, 0xE6), ColorUtils.setAlphaComponent(page, 0)),
+        )
+        ViewCompat.setOnApplyWindowInsetsListener(binding.tabPane) { _, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            binding.navigation.updateLayoutParams<MarginLayoutParams> { bottomMargin = bottom + resources.getDimensionPixelSize(R.dimen.tab_bar_margin) }
+            binding.tabFade.updateLayoutParams { height = bottom + resources.getDimensionPixelSize(R.dimen.tab_bar_space) }
+            // Side by side, each pane only has to avoid what is on its own side of the screen.
+            if (binding.detailEmpty == null) insets else insets.inset(0, 0, sides(insets).right, 0)
+        }
+        if (binding.detailEmpty != null) ViewCompat.setOnApplyWindowInsetsListener(binding.detailHost) { _, insets ->
+            insets.inset(sides(insets).left, 0, 0, 0)
         }
         if (supportFragmentManager.findFragmentById(R.id.tab_host) == null) showTab(R.id.tab_home)
         supportFragmentManager.addOnBackStackChangedListener(::updatePanes)
@@ -66,6 +79,9 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) handle(intent)
         lock(savedInstanceState)
     }
+
+    private fun sides(insets: WindowInsetsCompat) =
+        insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

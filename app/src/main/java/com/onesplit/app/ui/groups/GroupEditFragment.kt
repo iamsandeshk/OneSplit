@@ -29,6 +29,7 @@ import com.onesplit.app.ui.showIf
 import com.onesplit.app.ui.toast
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.Currency
 
@@ -42,10 +43,15 @@ class GroupEditModel(private val repository: Repository, prefs: Prefs, private v
     val people = combine(repository.ledger.filterNotNull(), members) { ledger, chosen ->
         ledger.people.map { it to (it.isMe || it.id in chosen) }
     }
+    private val fields = combine(name, kind, currency, simplify, members) { name, kind, currency, simplify, members ->
+        listOf(name, kind, currency, simplify, members.sorted()).toString()
+    }
+    val changed = combine(fields, saved.getStateFlow<String?>("original", null)) { now, original -> original != null && now != original }
     val hasExpenses get() = id != 0L && repository.ledger.value?.expenses(id).orEmpty().isNotEmpty()
 
     init {
-        if (id != 0L && saved.get<Boolean>("loaded") != true) viewModelScope.launch {
+        if (id == 0L && saved.get<String>("original") == null) viewModelScope.launch { saved["original"] = fields.first() }
+        if (id != 0L && saved.get<String>("original") == null) viewModelScope.launch {
             val ledger = repository.snapshot()
             val group = ledger.group[id] ?: return@launch
             name.value = group.name
@@ -53,7 +59,7 @@ class GroupEditModel(private val repository: Repository, prefs: Prefs, private v
             currency.value = group.currency
             simplify.value = group.simplify
             members.value = ledger.members(id).map { it.id }.toLongArray()
-            saved["loaded"] = true
+            saved["original"] = fields.first()
         }
     }
 
@@ -86,6 +92,7 @@ class GroupEditFragment : FormScreen() {
     private val id get() = requireArguments().getLong("id")
     private val model by model { app, handle -> GroupEditModel(app.repository, app.prefs, handle, id) }
     private var binding: ContentGroupEditBinding? = null
+    override val changed get() = model.changed
 
     override fun createContent(inflater: LayoutInflater, parent: FrameLayout): View =
         ContentGroupEditBinding.inflate(inflater, parent, false).also { binding = it }.root

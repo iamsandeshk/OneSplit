@@ -66,8 +66,9 @@ fun Context.toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_SHORT).sh
 fun Context.toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
 /** Keeps a view's content clear of the navigation bar and the keyboard, on top of its own padding. */
-fun View.padForBottomInsets() {
-    val original = paddingBottom
+/** Tabs also keep clear of the floating bar, which the page scrolls behind. */
+fun View.padForBottomInsets(isTab: Boolean = false) {
+    val original = paddingBottom + if (isTab) resources.getDimensionPixelSize(R.dimen.tab_bar_space) else 0
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
         val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()).bottom
         view.updatePadding(bottom = original + bottom)

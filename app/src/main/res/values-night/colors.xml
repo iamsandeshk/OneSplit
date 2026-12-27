@@ -4,8 +4,6 @@
     <color name="divider">@color/sesl_list_divider_color_dark</color>
     <color name="positive">#4CC38A</color>
     <color name="negative">#FF7B72</color>
-    <!-- Stands in for a colour picked by the user, which AccentColor swaps in at run time. -->
-    <color name="accent_custom">#598FFF</color>
     <color name="accent_system">#598FFF</color>
     <color name="accent_blue">#598FFF</color>
     <color name="accent_teal">#35B3C6</color>
@@ -18,4 +16,5 @@
     <color name="accent_graphite">#A5A9B2</color>
     <!-- Accents are light in the dark theme; white on them would be hard to read. -->
     <color name="on_accent">#101012</color>
+    <color name="tab_pill">#2EFFFFFF</color>
 </resources>

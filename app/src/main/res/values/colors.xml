@@ -4,7 +4,7 @@
     <color name="divider">@color/sesl_list_divider_color_light</color>
     <color name="positive">#0B7A43</color>
     <color name="negative">#C4372F</color>
-    <!-- Stands in for a colour picked by the user, which AccentColor swaps in at run time. -->
+    <!-- Replaced at run time. A night variant would win over the replacement, so there is none. -->
     <color name="accent_custom">#2E65D4</color>
     <color name="accent_system">#2E65D4</color>
     <color name="accent_blue">#2E65D4</color>
@@ -17,4 +17,5 @@
     <color name="accent_purple">#7A4FD0</color>
     <color name="accent_graphite">#55585F</color>
     <color name="on_accent">#FFFFFF</color>
+    <color name="tab_pill">#14000000</color>
 </resources>

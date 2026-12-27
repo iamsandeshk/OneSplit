@@ -11,10 +11,20 @@
         android:layout_marginHorizontal="@dimen/page_margin"
         android:background="@drawable/bg_search">
 
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="18dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_search"
+            app:tint="?android:attr/textColorSecondary" />
+
         <androidx.appcompat.widget.SearchView
             android:id="@+id/search"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:layout_marginStart="30dp"
             app:iconifiedByDefault="false"
             app:queryHint="@string/search_hint" />
     </FrameLayout>

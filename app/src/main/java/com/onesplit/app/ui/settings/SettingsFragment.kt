@@ -33,15 +33,17 @@ import com.onesplit.app.ui.expense.RecurringFragment
 import com.onesplit.app.ui.expense.RemindersFragment
 import com.onesplit.app.ui.groups.GroupEditFragment
 import com.onesplit.app.ui.groups.PeopleFragment
+import com.onesplit.app.ui.padForBottomInsets
+import com.onesplit.app.ui.themeColor
 import com.onesplit.app.ui.toast
 import com.onesplit.app.util.Exporter
 import com.onesplit.app.work.RecurringWorker
 import com.onesplit.app.work.ReminderWorker
+import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.time.LocalDate
 
 class SettingsFragment : ScreenFragment() {
     override val isTab = true
@@ -118,6 +120,15 @@ class SettingsList : PreferenceFragmentCompat() {
         onClick("export_csv") { Exporter.shareCsv(main, null) }
         onClick("licences") { main.open(LicencesFragment()) }
         find<Preference>("version").summary = BuildConfig.VERSION_NAME
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        // The rows are see-through, and what is behind them follows the page in pure black.
+        listView.clipToPadding = false
+        listView.padForBottomInsets(isTab = true)
+        listView.setBackgroundColor(requireContext().themeColor(R.attr.cardColor))
+        listView.seslSetFillBottomColor(requireContext().themeColor(R.attr.pageColor))
     }
 
     override fun onStart() {

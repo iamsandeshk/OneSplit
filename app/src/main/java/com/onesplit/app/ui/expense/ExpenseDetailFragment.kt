@@ -9,21 +9,23 @@ import com.onesplit.app.R
 import com.onesplit.app.app
 import com.onesplit.app.data.ExpenseItem
 import com.onesplit.app.data.Ledger
+import com.onesplit.app.databinding.RowTotalBinding
 import com.onesplit.app.domain.Adjustment
 import com.onesplit.app.domain.Money
 import com.onesplit.app.domain.SplitCalculator
 import com.onesplit.app.ui.Avatar
+import com.onesplit.app.ui.Click
 import com.onesplit.app.ui.ListScreen
 import com.onesplit.app.ui.Row
 import com.onesplit.app.ui.confirm
 import com.onesplit.app.ui.icon
 import com.onesplit.app.ui.label
-import com.onesplit.app.ui.medium
 import com.onesplit.app.ui.observe
+import com.onesplit.app.ui.relativeDay
+import java.time.LocalDate
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 class ExpenseDetailFragment : ListScreen() {
     override val menu = R.menu.expense
@@ -51,7 +53,14 @@ class ExpenseDetailFragment : ListScreen() {
         val shares = ledger.sharesOf[id].orEmpty()
         val group = expense.groupId?.let { ledger.group[it] }
         adapter.submit(buildList {
-            add(Row.Item("total", money(expense.total), "${getString(expense.category.label)} · ${LocalDate.ofEpochDay(expense.date).medium()}", Avatar.of(expense.category)))
+            val summary = "${getString(expense.category.label)} · ${requireContext().relativeDay(LocalDate.ofEpochDay(expense.date))}"
+            add(Row.Custom("total", R.layout.row_total, listOf(summary, expense.total, expense.category), bind = Click { view ->
+                RowTotalBinding.bind(view).run {
+                    label.text = summary
+                    amount.text = money(expense.total)
+                    avatar.avatar = Avatar.of(expense.category)
+                }
+            }))
             add(Row.Item("group", group?.name ?: getString(R.string.personal), avatar = Avatar(icon = group?.kind?.icon ?: R.drawable.ic_person, hue = group?.kind?.ordinal ?: 0)))
             if (group != null) {
                 add(Row.Header(getString(R.string.paid_by)))

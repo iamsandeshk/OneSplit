@@ -85,6 +85,27 @@ class FlowTest : ScreenTest() {
     private fun people2(activity: com.onesplit.app.ui.MainActivity) =
         detailNow(activity).requireView().findViewById<android.view.ViewGroup>(R.id.people).children.toList()
 
+    @Test fun leavingATypedExpenseAsksFirst() {
+        launch()
+        val back = { on { it.onBackPressedDispatcher.onBackPressed() } }
+        open(ExpenseEditFragment.new(goa))
+        back()
+        assertNull(detail())
+        open(ExpenseEditFragment.edit(dinner))
+        back()
+        assertNull(detail())
+        open(GroupEditFragment.of(goa))
+        back()
+        assertNull(detail())
+        open(ExpenseEditFragment.new(goa))
+        on { field2(it, R.id.amount).setText("12") }
+        back()
+        assertTrue(detail() is ExpenseEditFragment)
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        on { dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick() }
+        assertNull(detail())
+    }
+
     @Test fun itemSheetAddsALine() {
         launch()
         open(ExpenseEditFragment.edit(dinner))
@@ -124,6 +145,21 @@ class FlowTest : ScreenTest() {
         assertTrue(detail() is GroupDetailFragment)
         val ledger = runBlocking { app.repository.snapshot() }
         assertEquals(2, ledger.members(ledger.groups.single { it.name == "Book club" }.id).size)
+    }
+
+    @Test fun pillFollowsTheSelectedTab() {
+        launch()
+        on { redraw(it) }
+        for (id in listOf(R.id.tab_activity, R.id.tab_home, R.id.tab_settings)) {
+            tab(id)
+            on { redraw(it) }
+            on {
+                val bar = it.findViewById<com.onesplit.app.ui.TabBar>(R.id.navigation)
+                val tab = bar.findViewById<View>(id)
+                val center = tab.left + (tab.parent as View).left + tab.width / 2f
+                assertEquals(center, bar.pill.centerX(), 1f)
+            }
+        }
     }
 
     @Test fun tabsKeepTheirScrollPositionAcrossSwitchesAndRotation() {
@@ -178,6 +214,15 @@ class FlowTest : ScreenTest() {
         assertEquals(View.VISIBLE, on { detailNow(it).requireView().findViewById<View>(R.id.balances).visibility })
     }
 
+    @Test fun pureBlackAndAccentApplyFromTheStart() {
+        app.prefs.theme = Prefs.THEME_BLACK
+        app.prefs.accent = "pink"
+        com.onesplit.app.ui.Appearance.applyNightMode(app.prefs)
+        launch()
+        assertEquals(0xFF000000.toInt(), on { it.themeColor(R.attr.pageColor) })
+        assertEquals(on { it.getColor(R.color.accent_pink) }, on { it.themeColor(androidx.appcompat.R.attr.colorPrimary) })
+    }
+
     @Test fun changingThemeWhileRunningKeepsTheScreen() {
         launch()
         open(GroupDetailFragment.of(goa))
@@ -216,6 +261,16 @@ class FlowTest : ScreenTest() {
 
 @RunWith(AndroidJUnit4::class)
 class AppearanceTest {
+    /** The run-time replacement has no qualifiers, so a night variant would hide it in dark themes. */
+    @Test fun customAccentHasNoNightVariant() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val colors = listOf("notnight", "night").map {
+            org.robolectric.RuntimeEnvironment.setQualifiers("+$it")
+            app.getColor(R.color.accent_custom)
+        }
+        assertEquals(colors[0], colors[1])
+    }
+
     @Test fun anyAccentStaysReadable() {
         for (dark in listOf(false, true)) for (color in listOf(-1, 0, 0xFFE600, 0x00FF00, 0x0000FF, 0x777777)) {
             val card = (if (dark) 0xFF17171A else 0xFFFCFCFF).toInt()

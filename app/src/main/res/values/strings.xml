@@ -160,6 +160,9 @@
     <string name="add_expense">Add expense</string>
     <string name="edit_expense">Edit expense</string>
     <string name="what_for">What was it for?</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_message">What you have entered here will not be saved.</string>
+    <string name="discard">Discard</string>
     <string name="delete_expense">Delete expense?</string>
     <string name="delete_expense_message">Balances will change for everyone in it.</string>
     <string name="add_item">Add item</string>

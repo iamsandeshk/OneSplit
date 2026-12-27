@@ -90,8 +90,14 @@ abstract class ScreenTest {
     protected fun detailTexts() = texts(detail()!!.requireView())
     protected fun list(fragment: Fragment?, id: Int = R.id.list) = fragment!!.requireView().findViewById<RecyclerView>(id)!!
 
+    /** Nothing draws frames here, and the tab pill sets off when it is drawn on a new tab. */
+    protected fun redraw(activity: MainActivity) = activity.window.decorView.run {
+        draw(Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)))
+    }
+
     protected fun shoot(name: String, view: (MainActivity) -> View = { it.window.decorView }) {
         val dir = System.getProperty("onesplit.screenshots") ?: return
+        on { redraw(it) }
         on { activity ->
             val v = view(activity)
             // Animated drawables have no render thread to finish on here.

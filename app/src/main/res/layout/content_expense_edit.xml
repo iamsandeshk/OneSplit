@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
+    android:defaultFocusHighlightEnabled="false"
     android:fillViewport="true">
 
     <LinearLayout
@@ -31,6 +32,9 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:hint="0"
+                    android:imeOptions="actionNext"
+                    android:nextFocusDown="@+id/name"
+                    android:nextFocusForward="@id/name"
                     android:importantForAutofill="no" />
             </LinearLayout>
             <View style="@style/Form.Divider" />

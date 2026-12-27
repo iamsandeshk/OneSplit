@@ -7,6 +7,8 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.os.bundleOf
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.onesplit.app.R
 import com.onesplit.app.data.Category
@@ -45,6 +47,7 @@ class ExpenseEditFragment : FormScreen() {
         ExpenseEditModel(app.repository, app.prefs, handle, id, args.getLong(GROUP).takeIf { it != 0L }, args.getString(DRAFT))
     }
     private var binding: ContentExpenseEditBinding? = null
+    override val changed get() = model.changed
 
     override fun createContent(inflater: LayoutInflater, parent: FrameLayout): View =
         ContentExpenseEditBinding.inflate(inflater, parent, false).also { binding = it }.root
@@ -53,6 +56,10 @@ class ExpenseEditFragment : FormScreen() {
         super.onViewCreated(view, savedInstanceState)
         setTitle(getString(if (id == 0L) R.string.add_expense else R.string.edit_expense))
         val b = binding!!
+        if (id == 0L && savedInstanceState == null && requireArguments().getString(DRAFT) == null) {
+            b.amount.requestFocus()
+            b.amount.post { WindowCompat.getInsetsController(main.window, b.amount).show(WindowInsetsCompat.Type.ime()) }
+        }
         b.amount.onText { text ->
             model.edit { if (splitMode == SplitMode.ITEMS) this else copy(subtotal = Money.parse(text, currency) ?: 0) }
         }
