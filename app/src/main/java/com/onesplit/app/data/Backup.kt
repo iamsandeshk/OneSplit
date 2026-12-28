@@ -19,12 +19,14 @@ data class Backup(
     val recurring: List<Recurring>,
     val reminders: List<Reminder>,
     val activity: List<ActivityEvent>,
+    /** Since version 2. */
+    val accounts: List<Account> = emptyList(),
 ) {
     fun encode(): String = json.encodeToString(serializer(), this)
 
     companion object {
         const val FORMAT = "onesplit-backup"
-        const val VERSION = 1
+        const val VERSION = 2
         private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
         /** Throws [InvalidBackupException] for anything that is not a complete OneSplit backup. */

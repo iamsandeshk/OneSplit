@@ -40,6 +40,8 @@ class ExpenseEditModel(
         /** Everyone who can be in the split: the group, plus anyone who has since left it. */
         val candidates get() = (draft.groupId?.let { ledger.members(it).map { p -> p.id } } ?: listOfNotNull(ledger.me?.id))
             .plus(draft.people).plus(draft.payers.keys).distinct()
+        /** The accounts it can have been paid from. None if someone else paid. */
+        val accounts get() = if (ledger.me?.id in draft.payers) ledger.accounts.filter { it.currency == draft.currency } else emptyList()
     }
 
     private val json = Json { ignoreUnknownKeys = true }

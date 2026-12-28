@@ -134,6 +134,8 @@ class RepositoryTest {
         repository.startRecurring(repository.saveExpense(draft()), Frequency.WEEKLY, 1)
         repository.settle(Settlement(0, group, asha, me, 100, "INR", PaymentMethod.CASH, 1, 0))
         repository.addReminder(Reminder(groupId = group, personId = asha, dueAt = 5))
+        val account = repository.saveAccount(Account(name = "Cash", kind = AccountKind.CASH, currency = "INR"))
+        repository.saveExpense(draft().copy(accountId = account))
         val before = repository.export()
         val text = before.encode()
         repository.deleteGroup(group)
@@ -141,13 +143,82 @@ class RepositoryTest {
         repository.import(Backup.decode(text))
         assertEquals(before.copy(createdAt = 0), repository.export().copy(createdAt = 0))
 
-        for (bad in listOf("", "{}", "[1]", text.dropLast(20), text.replace("onesplit-backup", "other"), text.replace("\"version\":1", "\"version\":99"))) {
+        for (bad in listOf("", "{}", "[1]", text.dropLast(20), text.replace("onesplit-backup", "other"), text.replace("\"version\":2", "\"version\":99"))) {
             assertThrows(InvalidBackupException::class.java) { Backup.decode(bad) }
         }
         // A share that points at nobody: refused as a whole, with the existing data left alone.
         val broken = before.copy(shares = before.shares + before.shares.first().copy(personId = 999))
         assertThrows(android.database.SQLException::class.java) { runBlocking { repository.import(broken) } }
         assertEquals(before.copy(createdAt = 0), repository.export().copy(createdAt = 0))
+    }
+
+    @Test fun accountsFollowWhatThePersonPaid() = runBlocking {
+        val bank = repository.saveAccount(Account(name = "Bank", kind = AccountKind.BANK, currency = "INR", opening = 100000))
+        val dollars = repository.saveAccount(Account(name = "Dollars", kind = AccountKind.CASH, currency = "USD"))
+        suspend fun balance() = repository.snapshot().balance(bank)
+        val id = repository.saveExpense(draft().copy(accountId = bank))
+        assertEquals(10000L, balance())
+        // Of a bill two people paid, only the user's part left the account.
+        repository.saveExpense(repository.draftOf(id)!!.copy(payers = mapOf(me to 40000L, asha to 50000L)))
+        assertEquals(60000L, balance())
+        val payment = Settlement(0, group, ravi, me, 5000, "INR", PaymentMethod.CASH, 1, 0, bank)
+        repository.settle(payment)
+        repository.settle(payment.copy(fromId = me, toId = asha, amount = 2000))
+        assertEquals(63000L, balance())
+        // Payments between others, other currencies and other payers never touch it.
+        repository.settle(payment.copy(toId = asha))
+        repository.settle(payment.copy(accountId = dollars))
+        repository.saveExpense(draft().copy(accountId = bank, payers = mapOf(asha to 0L)))
+        assertEquals(63000L, balance())
+        assertEquals(0L, repository.snapshot().balance(dollars))
+        // A repeating expense outlives its account.
+        repository.startRecurring(id, Frequency.MONTHLY, 1)
+        repository.deleteAccount(bank)
+        assertNull(repository.draftOf(id)!!.accountId)
+        assertEquals(1, repository.addDueRecurring(today.plusMonths(1)).size)
+        assertEquals(4, repository.snapshot().settlements.size)
+    }
+
+    /** Someone updating the app must find everything they had. */
+    @Test fun firstVersionDatabaseAndBackupStillOpen() = runBlocking {
+        val schema = org.json.JSONObject(java.io.File("schemas/com.onesplit.app.data.AppDatabase/1.json").readText()).getJSONObject("database")
+        app.openOrCreateDatabase("old.db", 0, null).use { old ->
+            val tables = schema.getJSONArray("entities")
+            for (i in 0 until tables.length()) tables.getJSONObject(i).run {
+                val name = getString("tableName")
+                old.execSQL(getString("createSql").replace("\${TABLE_NAME}", name))
+                val indices = optJSONArray("indices")
+                for (j in 0 until (indices?.length() ?: 0)) old.execSQL(indices!!.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", name))
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            for (i in 0 until setup.length()) old.execSQL(setup.getString(i))
+            old.execSQL("INSERT INTO people VALUES (1, 'Sam', '', 0, 1), (2, 'Asha', '', 1, 0)")
+            old.execSQL("INSERT INTO `groups` VALUES (1, 'Goa', 'TRIP', 'INR', 1, 0, 0)")
+            old.execSQL("INSERT INTO group_members VALUES (1, 1), (1, 2)")
+            old.execSQL("INSERT INTO settlements VALUES (1, 1, 2, 1, 700, 'INR', 'CASH', 5, 5)")
+            val row = android.content.ContentValues()
+            old.rawQuery("PRAGMA table_info(expenses)", null).use { c ->
+                while (c.moveToNext()) if (c.getInt(3) == 1) row.put(c.getString(1), if (c.getString(2) == "TEXT") "OTHER" else "0")
+            }
+            row.put("id", 1); row.put("groupId", 1); row.put("title", "Villa"); row.put("splitMode", "EQUAL"); row.put("total", 1000)
+            old.insertOrThrow("expenses", null, row)
+            old.execSQL("INSERT INTO expense_shares VALUES (1, 1, 1000, 500, 1, 0), (1, 2, 0, 500, 1, 0)")
+            old.version = 1
+        }
+        val upgraded = AppDatabase.open(app, "old.db")
+        val opened = Repository(upgraded, CoroutineScope(Dispatchers.Default + job))
+        val ledger = opened.snapshot()
+        assertEquals("Villa", ledger.expenses.single().title)
+        assertEquals(mapOf(1L to -200L, 2L to 200L), ledger.net(1))
+        val account = opened.saveAccount(Account(name = "Cash", kind = AccountKind.CASH, currency = "INR"))
+        opened.settle(Settlement(0, 1, 2, 1, 300, "INR", PaymentMethod.CASH, 6, 0, account))
+        assertEquals(300L, opened.snapshot().balance(account))
+        opened.deleteAccount(account)
+        assertTrue(opened.snapshot().settlements.all { it.accountId == null })
+        upgraded.close()
+
+        val json = org.json.JSONObject(repository.export().encode()).put("version", 1).apply { remove("accounts") }
+        assertTrue(Backup.decode(json.toString()).accounts.isEmpty())
     }
 
     @Test fun reminders() = runBlocking {

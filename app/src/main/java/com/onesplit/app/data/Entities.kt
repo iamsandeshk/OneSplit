@@ -51,13 +51,30 @@ data class Group(
 )
 data class GroupMember(val groupId: Long, val personId: Long)
 
+enum class AccountKind { CASH, BANK, CARD, WALLET }
+
+/** Somewhere the user keeps money. What is in it follows from what was paid from and into it. */
+@Serializable
+@Entity(tableName = "accounts")
+data class Account(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val kind: AccountKind,
+    val currency: String,
+    /** The balance before anything recorded here. Negative for money owed on a card. */
+    val opening: Long = 0,
+)
+
 enum class Category { FOOD, GROCERIES, TRAVEL, STAY, HOME, BILLS, SHOPPING, FUN, HEALTH, EDUCATION, GIFTS, OTHER }
 
 @Serializable
 @Entity(
     tableName = "expenses",
-    foreignKeys = [ForeignKey(Group::class, ["id"], ["groupId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("groupId"), Index("date")],
+    foreignKeys = [
+        ForeignKey(Group::class, ["id"], ["groupId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(Account::class, ["id"], ["accountId"], onDelete = ForeignKey.SET_NULL),
+    ],
+    indices = [Index("groupId"), Index("date"), Index("accountId")],
 )
 data class Expense(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -76,6 +93,8 @@ data class Expense(
     val notes: String = "",
     @ColumnInfo(defaultValue = "NULL") val recurringId: Long? = null,
     val createdAt: Long,
+    /** Which of the user's accounts their part of the payment came from. */
+    @ColumnInfo(defaultValue = "NULL") val accountId: Long? = null,
 )
 
 @Serializable
@@ -141,8 +160,9 @@ enum class PaymentMethod { CASH, UPI, BANK, OTHER }
         ForeignKey(Group::class, ["id"], ["groupId"], onDelete = ForeignKey.CASCADE),
         ForeignKey(Person::class, ["id"], ["fromId"]),
         ForeignKey(Person::class, ["id"], ["toId"]),
+        ForeignKey(Account::class, ["id"], ["accountId"], onDelete = ForeignKey.SET_NULL),
     ],
-    indices = [Index("groupId"), Index("fromId"), Index("toId")],
+    indices = [Index("groupId"), Index("fromId"), Index("toId"), Index("accountId")],
 )
 data class Settlement(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -154,6 +174,8 @@ data class Settlement(
     val method: PaymentMethod,
     val date: Long,
     val createdAt: Long,
+    /** Which of the user's accounts it left or arrived in. */
+    @ColumnInfo(defaultValue = "NULL") val accountId: Long? = null,
 )
 
 @Serializable
@@ -234,6 +256,7 @@ data class ExpenseDraft(
     val date: Long,
     val notes: String = "",
     val recurringId: Long? = null,
+    val accountId: Long? = null,
 )
 
 @Serializable

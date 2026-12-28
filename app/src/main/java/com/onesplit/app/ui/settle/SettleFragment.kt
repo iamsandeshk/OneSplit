@@ -42,7 +42,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class SettleModel(private val repository: Repository, saved: SavedStateHandle, val groupId: Long, from: Long, to: Long, amount: Long) : ViewModel() {
-    data class State(val ledger: Ledger, val group: Group, val from: Long, val to: Long, val amount: Long, val method: PaymentMethod, val date: Long) {
+    data class State(val ledger: Ledger, val group: Group, val from: Long, val to: Long, val amount: Long, val method: PaymentMethod, val date: Long, val accountId: Long) {
+        /** The user's accounts it can have gone through. None when it is between two other people. */
+        val accounts get() = if (ledger.me?.id == from || ledger.me?.id == to) ledger.accounts.filter { it.currency == group.currency } else emptyList()
         val payee get() = ledger.person[to]
         /** Null when UPI cannot be used: another currency, no amount, or no UPI ID for the payee. */
         val upiLink get() = payee?.takeIf { group.currency == "INR" && amount > 0 && Upi.isValidId(it.upiId) }
@@ -54,18 +56,19 @@ class SettleModel(private val repository: Repository, saved: SavedStateHandle, v
     val amount = saved.getMutableStateFlow("amount", amount)
     val method = saved.getMutableStateFlow("method", PaymentMethod.CASH)
     val date = saved.getMutableStateFlow("date", LocalDate.now().toEpochDay())
+    val account = saved.getMutableStateFlow("account", 0L)
 
     val state = combine(
-        combine(repository.ledger.filterNotNull(), this.from, this.to, ::Triple), this.amount, method, date,
-    ) { (ledger, from, to), amount, method, date ->
-        ledger.group[groupId]?.let { State(ledger, it, from, to, amount, method, date) }
+        combine(repository.ledger.filterNotNull(), this.from, this.to, ::Triple), this.amount, method, date, account,
+    ) { (ledger, from, to), amount, method, date, account ->
+        ledger.group[groupId]?.let { State(ledger, it, from, to, amount, method, date, account) }
     }
 
     private var saving = false
     suspend fun save(currency: String): Boolean {
         if (saving) return false
         saving = true
-        repository.settle(Settlement(0, groupId, from.value, to.value, amount.value, currency, method.value, date.value, 0))
+        repository.settle(Settlement(0, groupId, from.value, to.value, amount.value, currency, method.value, date.value, 0, account.value.takeIf { it != 0L }))
         return true
     }
 }
@@ -97,6 +100,11 @@ class SettleFragment : FormScreen() {
         b.methodRow.setOnClickListener {
             choose(R.string.method, PaymentMethod.entries, model.method.value, { getString(it.label) }) { model.method.value = it }
         }
+        b.accountRow.setOnClickListener { state?.let { s ->
+            choose(R.string.account, listOf(null) + s.accounts, s.accounts.find { it.id == s.accountId }, { it?.name ?: getString(R.string.none) }) {
+                model.account.value = it?.id ?: 0
+            }
+        } }
         b.dateRow.setOnClickListener { pickDate(LocalDate.ofEpochDay(model.date.value)) { model.date.value = it.toEpochDay() } }
         b.amount.onText { text -> state?.let { model.amount.value = Money.parse(text, it.group.currency) ?: 0 } }
         b.pay.setOnClickListener { pay() }
@@ -123,6 +131,9 @@ class SettleFragment : FormScreen() {
         b.from.text = name(s, s.from)
         b.to.text = name(s, s.to)
         b.method.setText(s.method.label)
+        b.account.text = s.accounts.find { it.id == s.accountId }?.name ?: getString(R.string.none)
+        b.accountRow.showIf(s.accounts.isNotEmpty())
+        b.accountDivider.showIf(s.accounts.isNotEmpty())
         b.date.text = requireContext().relativeDay(LocalDate.ofEpochDay(s.date))
         val rupees = currency == "INR"
         val link = s.upiLink

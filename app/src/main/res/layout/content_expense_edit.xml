@@ -80,6 +80,19 @@
                     android:id="@+id/date"
                     style="@style/Form.Value" />
             </LinearLayout>
+            <View
+                android:id="@+id/account_divider"
+                style="@style/Form.Divider" />
+            <LinearLayout
+                android:id="@+id/account_row"
+                style="@style/Form.Row.Clickable">
+                <TextView
+                    style="@style/Form.Label"
+                    android:text="@string/paid_from" />
+                <TextView
+                    android:id="@+id/account"
+                    style="@style/Form.Value" />
+            </LinearLayout>
         </com.onesplit.app.ui.CardLayout>
         <LinearLayout
             android:id="@+id/split_section"

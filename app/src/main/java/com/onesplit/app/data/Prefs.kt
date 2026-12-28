@@ -1,8 +1,14 @@
 package com.onesplit.app.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.util.Currency
 import java.util.Locale
 
@@ -35,6 +41,14 @@ class Prefs(context: Context) {
     var monthlyBudget: Long
         get() = store.getLong(BUDGET, 0)
         set(value) = store.edit { putLong(BUDGET, value) }
+
+    /** The value now, and again whenever a setting changes it. */
+    fun <T> watch(read: Prefs.() -> T): Flow<T> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(read()) }
+        store.registerOnSharedPreferenceChangeListener(listener)
+        trySend(read())
+        awaitClose { store.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.conflate().distinctUntilChanged()
 
     private fun defaultCurrency(): String =
         runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrNull()

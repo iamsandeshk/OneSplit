@@ -30,6 +30,7 @@ import androidx.picker.app.SeslDatePickerDialog
 import com.onesplit.app.App
 import com.onesplit.app.R
 import com.onesplit.app.app
+import com.onesplit.app.data.AccountKind
 import com.onesplit.app.data.Category
 import com.onesplit.app.data.GroupKind
 import com.onesplit.app.data.PaymentMethod
@@ -206,6 +207,18 @@ val GroupKind.label get() = when (this) {
     GroupKind.WORK -> R.string.kind_work
     GroupKind.EVENT -> R.string.kind_event
     GroupKind.OTHER -> R.string.kind_other
+}
+val AccountKind.icon get() = when (this) {
+    AccountKind.CASH -> R.drawable.ic_cash
+    AccountKind.BANK -> R.drawable.ic_bank
+    AccountKind.CARD -> R.drawable.ic_card
+    AccountKind.WALLET -> R.drawable.ic_wallet
+}
+val AccountKind.label get() = when (this) {
+    AccountKind.CASH -> R.string.account_cash
+    AccountKind.BANK -> R.string.account_bank
+    AccountKind.CARD -> R.string.account_card
+    AccountKind.WALLET -> R.string.account_wallet
 }
 val PaymentMethod.label get() = when (this) {
     PaymentMethod.CASH -> R.string.method_cash

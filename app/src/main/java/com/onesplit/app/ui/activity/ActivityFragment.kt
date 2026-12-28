@@ -35,7 +35,6 @@ import com.onesplit.app.ui.observe
 import com.onesplit.app.ui.padForBottomInsets
 import com.onesplit.app.ui.relativeDay
 import com.onesplit.app.ui.setUpRows
-import com.onesplit.app.ui.stats.StatsFragment
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -104,8 +103,7 @@ class ActivityFragment : ScreenFragment() {
     }
 
     override fun onMenuItem(item: MenuItem): Boolean {
-        if (item.itemId == R.id.statistics) main.open(StatsFragment.of(null))
-        else confirm(R.string.clear_history, R.string.clear_history_message, R.string.clear) {
+        confirm(R.string.clear_history, R.string.clear_history_message, R.string.clear) {
             main.lifecycleScope.launch { requireContext().app.repository.clearActivity() }
         }
         return true

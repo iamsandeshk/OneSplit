@@ -4,13 +4,14 @@ An offline Android app for tracking expenses and splitting bills, built with the
 versions of AndroidX and Material Components. It runs on any phone or tablet with Android 8 or
 later. It needs no root, no Samsung privileges and no internet permission.
 
-![Home, a group, an expense, groups in dark and statistics in pure black](docs/screenshots/overview.png)
+![Home, More, an expense, an account in dark and statistics in pure black](docs/screenshots/overview.png)
 
 ## What it does
 
 - Groups with unlimited expenses, split equally, by amount, percentage, shares or item
 - Discount, service charge, GST/tax and tip, shared in proportion to what each person had
 - Several payers per expense, debt simplification, UPI payment links and QR codes
+- Accounts for cash, banks, cards and wallets, whose balances follow what is paid from and into them
 - Personal spending with a monthly budget, recurring expenses, payment reminders, statistics
 - Receipt scanning on the device, with the recognised text editable before it is used
 - PDF and CSV export, backup to and restore from a file, app lock with biometrics or screen lock
@@ -69,6 +70,6 @@ exclusions in place when adding a library, or the build fails with duplicate cla
 
 `TabBar` is SESL9's floating bottom navigation plus the sliding pill behind the selected tab. The
 four tabs stay alive side by side, which keeps their state and scroll position. Other pages
-open over them on a phone and beside them from 840dp wide.
+open over them on a phone and beside them from 840dp wide. Every tab has Settings at the top right.
 
 Third-party licences are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

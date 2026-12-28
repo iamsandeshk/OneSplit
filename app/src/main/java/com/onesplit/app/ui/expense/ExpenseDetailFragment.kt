@@ -17,9 +17,11 @@ import com.onesplit.app.ui.Avatar
 import com.onesplit.app.ui.Click
 import com.onesplit.app.ui.ListScreen
 import com.onesplit.app.ui.Row
+import com.onesplit.app.ui.click
 import com.onesplit.app.ui.confirm
 import com.onesplit.app.ui.icon
 import com.onesplit.app.ui.label
+import com.onesplit.app.ui.more.AccountFragment
 import com.onesplit.app.ui.observe
 import com.onesplit.app.ui.relativeDay
 import java.time.LocalDate
@@ -62,6 +64,9 @@ class ExpenseDetailFragment : ListScreen() {
                 }
             }))
             add(Row.Item("group", group?.name ?: getString(R.string.personal), avatar = Avatar(icon = group?.kind?.icon ?: R.drawable.ic_person, hue = group?.kind?.ordinal ?: 0)))
+            expense.accountId?.let { ledger.account[it] }?.let { account ->
+                add(Row.Item("account", account.name, getString(R.string.paid_from), Avatar.of(account), onClick = click { main.open(AccountFragment.of(account.id)) }))
+            }
             if (group != null) {
                 add(Row.Header(getString(R.string.paid_by)))
                 shares.filter { it.paid > 0 }.mapTo(this) {

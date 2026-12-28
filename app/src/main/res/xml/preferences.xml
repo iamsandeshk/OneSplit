@@ -29,13 +29,6 @@
             android:key="budget_row"
             android:title="@string/monthly_budget" />
         <Preference
-            android:key="people"
-            android:title="@string/people"
-            android:summary="@string/people_hint" />
-        <Preference
-            android:key="recurring"
-            android:title="@string/recurring" />
-        <Preference
             android:key="reminders"
             android:title="@string/reminders" />
     </PreferenceCategory>
