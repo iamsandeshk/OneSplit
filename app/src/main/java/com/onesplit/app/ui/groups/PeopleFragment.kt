@@ -1,7 +1,6 @@
 package com.onesplit.app.ui.groups
 
 import android.os.Bundle
-import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
@@ -22,11 +21,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 class PeopleFragment : ListScreen() {
-    override val menu = R.menu.add
+    override val hasFab = true
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setTitle(getString(R.string.people))
+        showFab(R.string.add_person) { PersonDialog.show(this, null) {} }
         observe(requireContext().app.repository.ledger.filterNotNull()) { ledger ->
             adapter.submit(ledger.people.map { person ->
                 Row.Item(
@@ -36,11 +36,6 @@ class PeopleFragment : ListScreen() {
                 )
             })
         }
-    }
-
-    override fun onMenuItem(item: MenuItem): Boolean {
-        PersonDialog.show(this, null) {}
-        return true
     }
 }
 

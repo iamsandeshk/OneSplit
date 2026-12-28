@@ -101,8 +101,6 @@
     <string name="this_month">My spending this month</string>
     <string name="coming_up">Coming up</string>
     <string name="recent">Recent</string>
-    <string name="scan">Scan</string>
-    <string name="spending">Spending</string>
     <string name="my_spending">My spending</string>
     <string name="statistics">Statistics</string>
     <string name="recurring">Recurring</string>
@@ -111,8 +109,8 @@
     <string name="left_of_budget">%1$s left of your %2$s budget</string>
     <string name="settle_with">Settle up with %s</string>
     <string name="no_expenses">No expenses yet</string>
-    <string name="no_expenses_hint">Tap + to add one, or scan a receipt.</string>
-    <string name="no_group_expenses_hint">Tap + to add the first one.</string>
+    <string name="no_expenses_hint">Add what you spend, or scan a receipt.</string>
+    <string name="no_group_expenses_hint">Add the first one, and everyone’s share is worked out for you.</string>
     <string name="no_groups">No groups yet</string>
     <string name="no_groups_hint">Create a group for a trip, a home or a night out, and split what you spend.</string>
     <string name="only_you">Only you so far</string>
@@ -129,14 +127,13 @@
     <string name="you_pay_person">You pay %s</string>
     <string name="person_pays_you">%s pays you</string>
     <string name="person_pays_person">%1$s pays %2$s</string>
-    <string name="tap_to_settle">Tap to settle or remind</string>
     <string name="tap_to_record">Tap to record a payment</string>
     <string name="payment_history">Payments made</string>
     <string name="delete_payment">Delete payment?</string>
     <string name="delete_payment_message">The amount will count as owed again.</string>
     <string name="settle_up">Settle up</string>
-    <string name="remind_me">Remind me later</string>
-    <string name="send_message">Send a message</string>
+    <string name="remind_me">Remind me</string>
+    <string name="send_message">Message</string>
     <string name="delete_group">Delete group</string>
     <string name="delete_group_message">This deletes the group with all of its expenses and payments. It cannot be undone.</string>
     <string name="edit_group">Edit group</string>
@@ -174,7 +171,7 @@
     <string name="opening_balance">Opening balance</string>
     <string name="opening_owed">Already owed</string>
     <string name="no_accounts">No accounts yet</string>
-    <string name="no_accounts_hint">Tap + to add your cash, bank, card or wallet, and see what is left in each.</string>
+    <string name="no_accounts_hint">Add your cash, bank, card or wallet, and see what is left in each.</string>
     <string name="delete_account">Delete account?</string>
     <string name="delete_account_message">Expenses and payments made with it stay, without an account.</string>
     <string name="paid_from">Paid from</string>
@@ -236,7 +233,7 @@
     <string name="stop_repeating_message">Expenses already added stay as they are.</string>
     <string name="reminders">Reminders</string>
     <string name="no_reminders">No reminders</string>
-    <string name="no_reminders_hint">Tap a balance in a group to be reminded about it.</string>
+    <string name="no_reminders_hint">In a group, open Balances and choose Remind me.</string>
     <string name="delete_reminder">Delete reminder?</string>
     <string name="delete_reminder_message">You will not be reminded about this payment.</string>
     <string name="once">Once</string>
@@ -352,4 +349,5 @@
         <item>Graphite</item>
         <item>Custom…</item>
     </string-array>
+    <string name="open_group">Open group</string>
 </resources>

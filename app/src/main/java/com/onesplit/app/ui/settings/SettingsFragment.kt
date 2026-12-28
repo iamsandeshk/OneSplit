@@ -30,6 +30,7 @@ import com.onesplit.app.ui.ScreenFragment
 import com.onesplit.app.ui.askText
 import com.onesplit.app.ui.confirm
 import com.onesplit.app.ui.expense.RemindersFragment
+import com.onesplit.app.ui.fadeEdges
 import com.onesplit.app.ui.groups.GroupEditFragment
 import com.onesplit.app.ui.padForBottomInsets
 import com.onesplit.app.ui.themeColor
@@ -120,6 +121,8 @@ class SettingsList : PreferenceFragmentCompat() {
         super.onViewCreated(view, savedInstanceState)
         // The rows are see-through, and what is behind them follows the page in pure black.
         listView.clipToPadding = false
+        listView.fadeEdges()
+        (requireParentFragment() as ScreenFragment).floatOver(listView)
         listView.padForBottomInsets()
         listView.setBackgroundColor(requireContext().themeColor(R.attr.cardColor))
         listView.seslSetFillBottomColor(requireContext().themeColor(R.attr.pageColor))

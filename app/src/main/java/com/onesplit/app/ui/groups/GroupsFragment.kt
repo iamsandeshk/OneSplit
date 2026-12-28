@@ -1,7 +1,6 @@
 package com.onesplit.app.ui.groups
 
 import android.os.Bundle
-import android.view.MenuItem
 import android.view.View
 import com.onesplit.app.R
 import com.onesplit.app.app
@@ -20,17 +19,13 @@ import kotlin.math.abs
 
 class GroupsFragment : ListScreen() {
     override val isTab = true
-    override val menu = R.menu.groups
+    override val hasFab = true
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setTitle(getString(R.string.groups))
+        showFab(R.string.new_group) { main.open(GroupEditFragment.of(0)) }
         observe(requireContext().app.repository.ledger.filterNotNull(), ::show)
-    }
-
-    override fun onMenuItem(item: MenuItem): Boolean {
-        main.open(GroupEditFragment.of(0))
-        return true
     }
 
     private fun show(ledger: Ledger) {
@@ -38,7 +33,7 @@ class GroupsFragment : ListScreen() {
         setTitle(getString(R.string.groups), resources.getQuantityString(R.plurals.groups_count, active.size, active.size).takeIf { active.isNotEmpty() })
         adapter.submit(buildList {
             if (ledger.groups.isEmpty()) {
-                add(Row.Empty(R.drawable.ic_groups, getString(R.string.no_groups), getString(R.string.no_groups_hint)))
+                add(Row.Empty(R.drawable.ic_groups, getString(R.string.no_groups), getString(R.string.no_groups_hint), getString(R.string.new_group), click { main.open(GroupEditFragment.of(0)) }))
             }
             active.sortedByDescending { group -> ledger.expenses(group.id).firstOrNull()?.createdAt ?: group.createdAt }
                 .mapTo(this) { row(ledger, it) }

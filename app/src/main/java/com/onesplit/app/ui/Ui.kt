@@ -6,6 +6,7 @@ import android.text.format.DateFormat
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -36,12 +37,12 @@ import com.onesplit.app.data.GroupKind
 import com.onesplit.app.data.PaymentMethod
 import com.onesplit.app.domain.Frequency
 import com.onesplit.app.domain.SplitMode
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 inline fun <reified VM : ViewModel> Fragment.model(crossinline create: (App, SavedStateHandle) -> VM): Lazy<VM> = lazy {
     val app = requireContext().app
@@ -66,8 +67,10 @@ fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density + 0.
 fun Context.toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 fun Context.toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
-/** Keeps a view's content clear of the navigation bar and the keyboard, on top of its own padding. */
-/** Tabs also keep clear of the floating bar, which the page scrolls behind. */
+/**
+ * Keeps a view's content clear of the navigation bar and the keyboard, on top of its own padding.
+ * Tabs also keep clear of the floating bar, which the page scrolls behind.
+ */
 fun View.padForBottomInsets(isTab: Boolean = false) {
     val original = paddingBottom + if (isTab) resources.getDimensionPixelSize(R.dimen.tab_bar_space) else 0
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
@@ -126,6 +129,23 @@ fun Fragment.confirm(title: Int, message: Int, action: Int, onConfirmed: () -> U
         .show()
     dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         .setTextColor(requireContext().themeColor(R.attr.negativeColor))
+}
+
+/** What a row stands for, and what can be done with it. [action] is the harmless one, if any. */
+fun Fragment.details(title: String, text: String, action: Pair<Int, () -> Unit>? = null, onDelete: () -> Unit) {
+    val builder = AlertDialog.Builder(requireContext()).setTitle(title).setMessage(text)
+        .setNegativeButton(R.string.close, null)
+        .setNeutralButton(R.string.delete) { _, _ -> onDelete() }
+    if (action != null) builder.setPositiveButton(action.first) { _, _ -> action.second() }
+    builder.show().getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(requireContext().themeColor(R.attr.negativeColor))
+}
+
+/** How One UI brings in what replaces something in the same place. */
+fun View.fadeIn(fromX: Float = 0f) {
+    animate().cancel()
+    alpha = 0f
+    translationX = fromX
+    animate().alpha(1f).translationX(0f).setDuration(250).setInterpolator(PathInterpolator(0.22f, 0.25f, 0f, 1f)).start()
 }
 
 /** A One UI text dialog. [accept] returns null to accept the text, or an error to show. */

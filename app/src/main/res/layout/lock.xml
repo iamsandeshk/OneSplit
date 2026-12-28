@@ -24,6 +24,9 @@
 
     <Button
         android:id="@+id/unlock"
+        style="@style/PrimaryButton"
+        android:minWidth="160dp"
+        android:minHeight="44dp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/unlock" />

@@ -1,24 +1,26 @@
 package com.onesplit.app.ui
 
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
-import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
-import androidx.core.graphics.ColorUtils
-import androidx.core.view.updateLayoutParams
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.SeslFragmentTransactionAnimationSet
 import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
@@ -30,6 +32,7 @@ import com.onesplit.app.ui.groups.GroupDetailFragment
 import com.onesplit.app.ui.groups.GroupsFragment
 import com.onesplit.app.ui.home.HomeFragment
 import com.onesplit.app.ui.more.MoreFragment
+import kotlin.math.abs
 
 /**
  * The only activity. The four tabs stay alive side by side in [R.id.tab_host], which is what keeps
@@ -58,6 +61,7 @@ class MainActivity : AppCompatActivity() {
         binding.navigation.setOnItemReselectedListener {
             // As in Samsung's own apps: tapping the current tab goes back to the top of it.
             if (supportFragmentManager.backStackEntryCount > 0) closeDetails()
+            else (currentTab() as? ScreenFragment)?.scrollToTop()
         }
         val page = themeColor(R.attr.pageColor)
         binding.tabFade.background = GradientDrawable(
@@ -72,6 +76,13 @@ class MainActivity : AppCompatActivity() {
         }
         if (binding.detailEmpty != null) ViewCompat.setOnApplyWindowInsetsListener(binding.detailHost) { _, insets ->
             insets.inset(sides(insets).left, 0, 0, 0)
+        }
+        else {
+            binding.detailHost.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(parent: View, child: View) { pages += child }
+                override fun onChildViewRemoved(parent: View, child: View) = Unit
+            })
+            binding.detailHost.viewTreeObserver.addOnPreDrawListener { followPage(); true }
         }
         if (supportFragmentManager.findFragmentById(R.id.tab_host) == null) showTab(R.id.tab_home)
         supportFragmentManager.addOnBackStackChangedListener(::updatePanes)
@@ -100,6 +111,7 @@ class MainActivity : AppCompatActivity() {
     private fun showTab(id: Int) {
         val manager = supportFragmentManager
         if (manager.isStateSaved) return
+        val before = currentTab()
         manager.commitNow {
             setReorderingAllowed(true)
             for (tab in TABS) {
@@ -115,13 +127,42 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        if (before != null && before != currentTab()) currentTab()?.view?.fadeIn()
+    }
+
+    private fun currentTab() = supportFragmentManager.fragments.find { it.id == R.id.tab_host && !it.isHidden }
+
+    /** Pages on screen. One that is closing is no longer a child of its host, only drawn and attached. */
+    private val pages = mutableListOf<View>()
+
+    /**
+     * On a phone the tabs are what the first page slides over, but they are not in its transaction.
+     * They follow wherever that page is, so they keep step with it opening, closing, and being
+     * dragged by the back gesture. Between two pages, and under a page at rest, they stay out of sight.
+     */
+    private fun followPage() {
+        val host = binding.detailHost
+        pages.removeAll { !it.isAttachedToWindow }
+        val covered = when {
+            pages.isEmpty() || host.width == 0 -> 0f
+            pages.size > 1 -> 1f
+            // Pages above this one are gone, but it is still the one beneath them that is arriving.
+            pages[0].x * (if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1 else 1) < 0 -> 1f
+            else -> 1 - (abs(pages[0].x) / host.width).coerceAtMost(1f)
+        }
+        val away = if (host.layoutDirection == View.LAYOUT_DIRECTION_RTL) 1 else -1
+        binding.tabPane.translationX = away * covered * host.width / 3
+        binding.tabPane.alpha = 1 - covered
     }
 
     fun open(fragment: Fragment) {
         if (supportFragmentManager.isStateSaved) return
         supportFragmentManager.commit {
             setReorderingAllowed(true)
-            setCustomAnimations(R.animator.page_open, R.animator.page_behind, R.animator.page_return, R.animator.page_close)
+            // One UI's own page transition. These are also the ones SESL can drag with the back gesture.
+            val rtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val slide = if (rtl) SeslFragmentTransactionAnimationSet.HorizontalForRTL else SeslFragmentTransactionAnimationSet.Horizontal
+            setCustomAnimations(slide.enter, slide.exit, slide.popEnter, slide.popExit)
             replace(R.id.detail_host, fragment)
             addToBackStack(null)
         }
@@ -144,13 +185,13 @@ class MainActivity : AppCompatActivity() {
         val open = supportFragmentManager.backStackEntryCount > 0
         val sideBySide = binding.detailEmpty != null
         binding.detailEmpty?.showIf(!open)
-        // Under a full-screen page the tabs are still drawn, for the back gesture to reveal, but
-        // they must not be reachable by TalkBack or a keyboard.
+        // Under a full-screen page the tabs are still there, for the back gesture to reveal, but they
+        // must not be reachable by TalkBack or a keyboard.
         val hidden = open && !sideBySide
         binding.tabPane.importantForAccessibility = if (hidden) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-        binding.tabPane.descendantFocusability = if (hidden) android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
-        else android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        binding.tabPane.descendantFocusability = if (hidden) ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        else ViewGroup.FOCUS_BEFORE_DESCENDANTS
     }
 
     override fun onStart() {

@@ -1,6 +1,7 @@
 package com.onesplit.app.ui
 
 import android.content.res.Configuration
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -9,11 +10,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.addCallback
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.onesplit.app.R
 import com.onesplit.app.databinding.ScreenBinding
@@ -57,6 +61,8 @@ abstract class ScreenFragment : Fragment() {
             screen.toolbar.setNavigationOnClickListener { main.onBackPressedDispatcher.onBackPressed() }
             // The page below must not react to touches that fall through gaps in this one.
             screen.root.isClickable = true
+            // The page keeps its own background; SESL would paint it the colour of the containers.
+            seslSetPredictiveBackEnabled(true, true)
         }
         if (menu != 0) {
             screen.toolbar.inflateMenu(menu)
@@ -66,7 +72,58 @@ abstract class ScreenFragment : Fragment() {
         screen.toolbar.setOnMenuItemClickListener { item ->
             if (item.itemId == R.id.open_settings) true.also { main.open(SettingsFragment()) } else onMenuItem(item)
         }
+        screen.content.children().forEach {
+            if (it is NestedScrollView) it.fadeEdges()
+            if (it is NestedScrollView || it is RecyclerView) floatOver(it)
+        }
+        // Until something can scroll under them, the buttons keep their bar.
+        if (!floats) screen.appbar.seslSetAllowStateToHide(false)
+        // SESL's own fade is not drawn on every phone, and the buttons need calm behind them on all.
+        val page = requireContext().themeColor(R.attr.pageColor)
+        screen.fade.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(page, ColorUtils.setAlphaComponent(page, 200), ColorUtils.setAlphaComponent(page, 0)))
+        screen.appbar.addOnOffsetChangedListener { bar, _ ->
+            val collapsed = bar.seslGetCollapsedHeight()
+            screen.fade.alpha = ((collapsed - bar.bottom) / collapsed).coerceIn(0f, 1f)
+        }
         if (savedInstanceState == null) screen.appbar.setExpanded(isTab && hasRoomForHeader(), false)
+    }
+
+    /**
+     * One UI 9's header: [scrolling] moves up the whole page as it scrolls, under the back button and
+     * the actions, which stay where they are on pills of their own.
+     */
+    fun floatOver(scrolling: View) {
+        floats = true
+        if (scrolling is RecyclerView) screen.floating.setRecyclerView(scrolling)
+        if (scrolling is NestedScrollView) screen.floating.setNestedScrollView(scrolling)
+        screen.appbar.seslSetAllowStateToHide(true)
+    }
+
+    /** For pages with something pinned above their [lists]: the bar stays, and only the pills come and go. */
+    protected fun pinAbove(vararg lists: RecyclerView) {
+        for (list in lists) list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(view: RecyclerView, dx: Int, dy: Int) = showPillsOver(view)
+        })
+    }
+
+    protected fun showPillsOver(list: RecyclerView) {
+        val scrolled = list.canScrollVertically(-1)
+        if (list.visibility != View.VISIBLE || scrolled == pills) return
+        pills = scrolled
+        screen.floating.showFloatingItemBackground(scrolled)
+    }
+
+    private var floats = false
+    private var pills = false
+
+    /** Back to how the page looked when it was opened, header included. */
+    fun scrollToTop() {
+        screen.appbar.setExpanded(hasRoomForHeader(), true)
+        val list = screen.root.findViewById<RecyclerView>(R.id.list) ?: return
+        // A long way back is mostly skipped, so that it never takes long.
+        val manager = list.layoutManager as LinearLayoutManager
+        if (manager.findFirstVisibleItemPosition() > 12) list.scrollToPosition(12)
+        list.smoothScrollToPosition(0)
     }
 
     private fun hasRoomForHeader() =
@@ -90,6 +147,8 @@ abstract class ScreenFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         bindingOrNull = null
+        floats = false
+        pills = false
     }
 
     protected val main get() = requireActivity() as MainActivity
@@ -107,6 +166,8 @@ abstract class ListScreen : ScreenFragment() {
     override fun createContent(inflater: LayoutInflater, parent: FrameLayout): View {
         val list = inflater.inflate(R.layout.content_list, parent, false) as RecyclerView
         list.setUpRows(adapter)
+        // The floating bar has a fade of its own.
+        if (isTab) list.seslHideBottomFadingEdge(true)
         // Room to scroll the last row out from under the button.
         if (hasFab) list.updatePadding(bottom = requireContext().dp(84))
         list.padForBottomInsets(isTab)
@@ -119,16 +180,13 @@ abstract class ListScreen : ScreenFragment() {
     }
 }
 
-/** A page of fields with One UI's Cancel and Save bar at the bottom. */
+/** A page of fields with Cancel and Save within reach of a thumb at the bottom. */
 abstract class FormScreen : ScreenFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         screen.actions.showIf(true)
-        screen.actions.inflateMenu(R.menu.cancel_save)
-        screen.actions.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.save) save() else main.onBackPressedDispatcher.onBackPressed()
-            false
-        }
+        screen.save.setOnClickListener { save() }
+        screen.cancel.setOnClickListener { main.onBackPressedDispatcher.onBackPressed() }
         // Only takes over while there is something to lose, so that predictive back works otherwise.
         val ask = main.onBackPressedDispatcher.addCallback(viewLifecycleOwner, enabled = false) {
             confirm(R.string.discard_title, R.string.discard_message, R.string.discard) { main.back() }
@@ -136,7 +194,7 @@ abstract class FormScreen : ScreenFragment() {
         changed?.let { observe(it) { changed -> ask.isEnabled = changed } }
         ViewCompat.setOnApplyWindowInsetsListener(screen.actions) { bar, insets ->
             val type = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
-            bar.updatePadding(bottom = insets.getInsets(type).bottom)
+            bar.updatePadding(bottom = insets.getInsets(type).bottom + requireContext().dp(12))
             insets
         }
     }

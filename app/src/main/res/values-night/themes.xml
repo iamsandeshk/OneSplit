@@ -18,6 +18,7 @@
         <item name="bottomNavigationStyle">@style/OneSplit.BottomNavigation</item>
         <item name="floatingActionButtonStyle">@style/OneSplit.Fab</item>
         <item name="bottomSheetDialogTheme">@style/OneSplit.BottomSheetDialog</item>
+        <item name="buttonCornerRadius">32dp</item>
         <item name="tabStyle">@style/Widget.Design.TabLayout</item>
     </style>
 
