@@ -34,8 +34,11 @@ abstract class ScreenTest {
         goa = r.saveGroup(Group(name = "Goa trip", kind = GroupKind.TRIP, currency = "INR", createdAt = 0), listOf(me, asha, ravi, meera))
         flat = r.saveGroup(Group(name = "Flat 4B", kind = GroupKind.HOME, currency = "INR", createdAt = 0), listOf(me, ravi))
         val today = LocalDate.now()
+        r.saveAccount(Account(name = "Cash", kind = AccountKind.CASH, currency = "INR", opening = 450000))
+        val bank = r.saveAccount(Account(name = "HDFC Bank", kind = AccountKind.BANK, currency = "INR", opening = 6250000))
+        r.saveAccount(Account(name = "Visa card", kind = AccountKind.CARD, currency = "INR", opening = -824000))
         suspend fun add(group: Long?, title: String, c: Category, amount: Long, days: Long, payer: Long, people: List<Long>) = r.saveExpense(
-            ExpenseDraft(groupId = group, title = title, category = c, currency = "INR", subtotal = amount, people = people, payers = mapOf(payer to 0L), date = today.minusDays(days).toEpochDay())
+            ExpenseDraft(groupId = group, title = title, category = c, currency = "INR", subtotal = amount, people = people, payers = mapOf(payer to 0L), date = today.minusDays(days).toEpochDay(), accountId = bank)
         )
         val all = listOf(me, asha, ravi, meera)
         for (m in 1L..5L) add(null, "Groceries", Category.GROCERIES, 200000 + m * 73100, m * 30, me, listOf(me))

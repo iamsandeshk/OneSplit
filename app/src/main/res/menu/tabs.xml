@@ -16,8 +16,8 @@
         android:title="@string/activity"
         app:showAsAction="always" />
     <item
-        android:id="@+id/tab_settings"
-        android:icon="@drawable/nav_settings"
-        android:title="@string/settings"
+        android:id="@+id/tab_more"
+        android:icon="@drawable/nav_more"
+        android:title="@string/more"
         app:showAsAction="always" />
 </menu>

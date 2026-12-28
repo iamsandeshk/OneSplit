@@ -33,10 +33,8 @@ import com.onesplit.app.ui.observe
 import com.onesplit.app.ui.relativeDay
 import com.onesplit.app.ui.scan.ScanFragment
 import com.onesplit.app.ui.showIf
-import com.onesplit.app.ui.stats.StatsFragment
 import com.onesplit.app.ui.toneColor
 import com.onesplit.app.ui.tone
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
@@ -46,7 +44,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-class HomeModel(private val repository: Repository, private val prefs: Prefs) : ViewModel() {
+class HomeModel(private val repository: Repository, prefs: Prefs) : ViewModel() {
     data class Upcoming(val rule: Recurring?, val reminder: Reminder?, val date: LocalDate)
     data class State(
         val ledger: Ledger,
@@ -57,15 +55,9 @@ class HomeModel(private val repository: Repository, private val prefs: Prefs) : 
         val upcoming: List<Upcoming>,
     )
 
-    private val settings = MutableStateFlow(prefs.monthlyBudget to prefs.currency)
-
-    /** The budget and currency live in preferences, which can change while this tab is hidden. */
-    fun refresh() {
-        settings.value = prefs.monthlyBudget to prefs.currency
-    }
-
-    val state = combine(repository.ledger.filterNotNull(), repository.recurring, repository.reminders, settings) {
-            ledger, recurring, reminders, (budget, currency) ->
+    val state = combine(
+        repository.ledger.filterNotNull(), repository.recurring, repository.reminders, prefs.watch { monthlyBudget to currency },
+    ) { ledger, recurring, reminders, (budget, currency) ->
         val month = YearMonth.now()
         val days = month.atDay(1).toEpochDay()..month.atEndOfMonth().toEpochDay()
         State(
@@ -90,11 +82,6 @@ class HomeFragment : ListScreen() {
         setTitle(getString(R.string.app_name))
         showFab(R.string.add_expense) { main.open(ExpenseEditFragment.new(null)) }
         observe(model.state) { if (it != null) show(it) }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        model.refresh()
     }
 
     private fun show(state: HomeModel.State) {
@@ -136,12 +123,8 @@ class HomeFragment : ListScreen() {
         RowShortcutsBinding.bind(view).run {
             icon0.avatar = Avatar(icon = R.drawable.ic_camera, hue = 0)
             icon1.avatar = Avatar(icon = R.drawable.ic_wallet, hue = 2)
-            icon2.avatar = Avatar(icon = R.drawable.ic_chart, hue = 4)
-            icon3.avatar = Avatar(icon = R.drawable.ic_repeat, hue = 1)
             scan.setOnClickListener { main.open(ScanFragment.new(null)) }
             personal.setOnClickListener { main.open(PersonalFragment()) }
-            stats.setOnClickListener { main.open(StatsFragment.of(null)) }
-            recurring.setOnClickListener { main.open(RecurringFragment()) }
         }
     })
 

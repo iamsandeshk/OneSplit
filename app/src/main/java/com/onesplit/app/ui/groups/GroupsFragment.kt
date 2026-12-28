@@ -29,7 +29,7 @@ class GroupsFragment : ListScreen() {
     }
 
     override fun onMenuItem(item: MenuItem): Boolean {
-        main.open(if (item.itemId == R.id.people) PeopleFragment() else GroupEditFragment.of(0))
+        main.open(GroupEditFragment.of(0))
         return true
     }
 

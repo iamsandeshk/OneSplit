@@ -10,6 +10,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -20,6 +22,7 @@ interface AppDao {
     @Query("SELECT * FROM expenses ORDER BY date DESC, id DESC") fun expenses(): Flow<List<Expense>>
     @Query("SELECT * FROM expense_shares") fun shares(): Flow<List<ExpenseShare>>
     @Query("SELECT * FROM settlements ORDER BY date DESC, id DESC") fun settlements(): Flow<List<Settlement>>
+    @Query("SELECT * FROM accounts ORDER BY kind, name COLLATE NOCASE") fun accounts(): Flow<List<Account>>
     @Query("SELECT * FROM recurring ORDER BY id") fun recurring(): Flow<List<Recurring>>
     @Query("SELECT * FROM reminders ORDER BY dueAt") fun reminders(): Flow<List<Reminder>>
     @Query("SELECT * FROM activity ORDER BY at DESC, id DESC") fun activity(): Flow<List<ActivityEvent>>
@@ -30,6 +33,7 @@ interface AppDao {
     @Query("SELECT * FROM `groups` WHERE id = :id") suspend fun group(id: Long): Group?
     @Query("SELECT * FROM people WHERE id = :id") suspend fun person(id: Long): Person?
     @Query("SELECT * FROM people WHERE isMe LIMIT 1") suspend fun me(): Person?
+    @Query("SELECT * FROM accounts WHERE id = :id") suspend fun account(id: Long): Account?
     @Query("SELECT * FROM settlements WHERE id = :id") suspend fun settlement(id: Long): Settlement?
     @Query("SELECT * FROM recurring WHERE active") suspend fun activeRecurring(): List<Recurring>
     @Query("SELECT * FROM recurring WHERE id = :id") suspend fun recurring(id: Long): Recurring?
@@ -46,6 +50,9 @@ interface AppDao {
     @Insert suspend fun insert(person: Person): Long
     @Update suspend fun update(person: Person)
     @Delete suspend fun delete(person: Person)
+    @Insert suspend fun insert(account: Account): Long
+    @Update suspend fun update(account: Account)
+    @Query("DELETE FROM accounts WHERE id = :id") suspend fun deleteAccount(id: Long)
     @Insert suspend fun insert(group: Group): Long
     @Update suspend fun update(group: Group)
     @Query("DELETE FROM `groups` WHERE id = :id") suspend fun deleteGroup(id: Long)
@@ -73,6 +80,7 @@ interface AppDao {
 
     // Backup and restore.
     @Query("SELECT * FROM people") suspend fun allPeople(): List<Person>
+    @Query("SELECT * FROM accounts ORDER BY kind, name COLLATE NOCASE") suspend fun allAccounts(): List<Account>
     @Query("SELECT * FROM `groups`") suspend fun allGroups(): List<Group>
     @Query("SELECT * FROM group_members") suspend fun allMembers(): List<GroupMember>
     @Query("SELECT * FROM expenses") suspend fun allExpenses(): List<Expense>
@@ -83,6 +91,7 @@ interface AppDao {
     @Query("SELECT * FROM reminders") suspend fun allReminders(): List<Reminder>
     @Query("SELECT * FROM activity") suspend fun allActivity(): List<ActivityEvent>
     @Insert suspend fun insertPeople(rows: List<Person>)
+    @Insert suspend fun insertAccounts(rows: List<Account>)
     @Insert suspend fun insertGroups(rows: List<Group>)
     @Insert suspend fun insertExpenses(rows: List<Expense>)
     @Insert suspend fun insertSettlements(rows: List<Settlement>)
@@ -93,6 +102,7 @@ interface AppDao {
     @Query("DELETE FROM expense_shares") suspend fun clearShares()
     @Query("DELETE FROM expenses") suspend fun clearExpenses()
     @Query("DELETE FROM settlements") suspend fun clearSettlements()
+    @Query("DELETE FROM accounts") suspend fun clearAccounts()
     @Query("DELETE FROM recurring") suspend fun clearRecurring()
     @Query("DELETE FROM reminders") suspend fun clearReminders()
     @Query("DELETE FROM group_members") suspend fun clearMembers()
@@ -104,15 +114,29 @@ interface AppDao {
     entities = [
         Person::class, Group::class, GroupMember::class, Expense::class, ExpenseShare::class, ExpenseItem::class,
         Settlement::class, Recurring::class, Reminder::class, ActivityEvent::class,
+        Account::class,
     ],
-    version = 1,
+    version = 2,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
-        fun open(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "onesplit.db").build()
+        fun open(context: Context, name: String = "onesplit.db"): AppDatabase =
+            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(ADD_ACCOUNTS).build()
+
+        private val ADD_ACCOUNTS = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `accounts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                        "`kind` TEXT NOT NULL, `currency` TEXT NOT NULL, `opening` INTEGER NOT NULL)"
+                )
+                for (table in listOf("expenses", "settlements")) {
+                    db.execSQL("ALTER TABLE $table ADD COLUMN accountId INTEGER DEFAULT NULL REFERENCES accounts(id) ON DELETE SET NULL")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_accountId` ON `$table` (`accountId`)")
+                }
+            }
+        }
 
         fun inMemory(context: Context): AppDatabase =
             Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()

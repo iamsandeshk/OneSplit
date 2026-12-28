@@ -27,8 +27,9 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
     val ledger: StateFlow<Ledger?> = combine(
         combine(dao.people(), dao.groups(), dao.members(), ::Triple),
         combine(dao.expenses(), dao.shares(), dao.settlements(), ::Triple),
-    ) { (people, groups, members), (expenses, shares, settlements) ->
-        Ledger(people, groups, members, expenses, shares, settlements)
+        dao.accounts(),
+    ) { (people, groups, members), (expenses, shares, settlements), accounts ->
+        Ledger(people, groups, members, expenses, shares, settlements, accounts)
     }.conflate().flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, null)
 
     val activity = dao.activity()
@@ -52,6 +53,21 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
             true
         }
     }
+
+    suspend fun saveAccount(account: Account): Long =
+        if (account.id == 0L) dao.insert(account) else {
+            dao.update(account)
+            account.id
+        }
+
+    /** What was paid from it stays, no longer linked to an account. */
+    suspend fun deleteAccount(id: Long) = dao.deleteAccount(id)
+
+    suspend fun account(id: Long) = dao.account(id)
+
+    /** Drops an account that has been deleted, is in another currency, or that no money of the user's went through. */
+    private suspend fun usableAccount(id: Long?, currency: String, mine: Boolean): Long? =
+        id?.takeIf { mine }?.let { dao.account(it) }?.takeIf { it.currency == currency }?.id
 
     suspend fun saveGroup(group: Group, memberIds: List<Long>): Long = db.withTransaction {
         val isNew = group.id == 0L
@@ -93,6 +109,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
             notes = draft.notes.trim(),
             recurringId = draft.recurringId ?: old?.recurringId,
             createdAt = old?.createdAt ?: now(),
+            accountId = usableAccount(draft.accountId, draft.currency, (paid[dao.me()?.id] ?: 0) > 0),
         )
         val id = if (old == null) dao.insert(expense) else {
             dao.update(expense)
@@ -149,12 +166,15 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
             date = expense.date,
             notes = expense.notes,
             recurringId = expense.recurringId,
+            accountId = expense.accountId,
         )
     }
 
     suspend fun settle(settlement: Settlement): Long = db.withTransaction {
         require(settlement.amount > 0 && settlement.fromId != settlement.toId)
-        val id = dao.insert(settlement.copy(createdAt = now()))
+        val mine = dao.me()?.id.let { it == settlement.fromId || it == settlement.toId }
+        val account = usableAccount(settlement.accountId, settlement.currency, mine)
+        val id = dao.insert(settlement.copy(createdAt = now(), accountId = account))
         val names = "${dao.person(settlement.fromId)?.name} → ${dao.person(settlement.toId)?.name}"
         log(EventType.SETTLED, names, groupName(settlement.groupId), settlement.groupId, null, settlement.amount, settlement.currency)
         id
@@ -253,7 +273,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
     suspend fun group(id: Long) = dao.group(id)
 
     suspend fun snapshot() = db.withTransaction {
-        Ledger(dao.allPeople(), dao.allGroups(), dao.allMembers(), dao.allExpenses(), dao.allShares(), dao.allSettlements())
+        Ledger(dao.allPeople(), dao.allGroups(), dao.allMembers(), dao.allExpenses(), dao.allShares(), dao.allSettlements(), dao.allAccounts())
     }
 
     suspend fun clearActivity() = dao.clearActivity()
@@ -265,7 +285,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
             createdAt = now(), people = dao.allPeople(), groups = dao.allGroups(), members = dao.allMembers(),
             expenses = dao.allExpenses(), shares = dao.allShares(), items = dao.allItems(),
             settlements = dao.allSettlements(), recurring = dao.allRecurring(), reminders = dao.allReminders(),
-            activity = dao.allActivity(),
+            activity = dao.allActivity(), accounts = dao.allAccounts(),
         )
     }
 
@@ -273,6 +293,8 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
     suspend fun import(backup: Backup) = db.withTransaction {
         dao.clearActivity(); dao.clearReminders(); dao.clearRecurring(); dao.clearItems(); dao.clearShares()
         dao.clearSettlements(); dao.clearExpenses(); dao.clearMembers(); dao.clearGroups(); dao.clearPeople()
+        dao.clearAccounts()
+        dao.insertAccounts(backup.accounts)
         dao.insertPeople(backup.people)
         dao.insertGroups(backup.groups)
         dao.insertMembers(backup.members)

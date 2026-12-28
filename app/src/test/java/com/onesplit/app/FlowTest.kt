@@ -12,7 +12,10 @@ import com.onesplit.app.data.Prefs
 import com.onesplit.app.domain.SplitMode
 import com.onesplit.app.ui.expense.*
 import com.onesplit.app.ui.groups.*
+import com.onesplit.app.ui.more.*
+import com.onesplit.app.ui.settings.SettingsFragment
 import com.onesplit.app.ui.settle.SettleFragment
+import com.onesplit.app.ui.stats.StatsFragment
 import com.onesplit.app.ui.themeColor
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -147,10 +150,73 @@ class FlowTest : ScreenTest() {
         assertEquals(2, ledger.members(ledger.groups.single { it.name == "Book club" }.id).size)
     }
 
+    @Test fun moreLeadsEverywhereAndSettingsOpensFromTheTop() {
+        launch()
+        fun more(row: Int) = on { a ->
+            list(a.supportFragmentManager.findFragmentByTag("more")).findViewHolderForAdapterPosition(row)!!.itemView.performClick()
+        }
+        tab(R.id.tab_more)
+        for ((row, screen) in listOf(0 to PeopleFragment::class, 2 to AccountsFragment::class, 3 to StatsFragment::class, 4 to RecurringFragment::class)) {
+            more(row)
+            assertEquals(screen, detail()!!::class)
+            on { it.onBackPressedDispatcher.onBackPressed() }
+        }
+        more(1)
+        assertEquals(R.id.tab_groups, on { it.findViewById<BottomNavigationView>(R.id.navigation).selectedItemId })
+        for ((id, key) in listOf(R.id.tab_home to "home", R.id.tab_groups to "groups", R.id.tab_activity to "activity", R.id.tab_more to "more")) {
+            tab(id)
+            on { it.supportFragmentManager.findFragmentByTag(key)!!.requireView().findViewById<View>(R.id.open_settings).performClick() }
+            assertTrue(key, detail() is SettingsFragment)
+            on { it.recreate() }
+            assertTrue(key, detail() is SettingsFragment)
+            on { it.onBackPressedDispatcher.onBackPressed() }
+            assertNull(detail())
+        }
+    }
+
+    @Test fun homeFollowsTheBudgetWhileSettingsIsOpen() {
+        launch()
+        open(SettingsFragment())
+        on { app.prefs.monthlyBudget = 7777700 }
+        on { it.back() }
+        assertTrue(texts(on { it.supportFragmentManager.findFragmentByTag("home")!!.requireView() }).any { "77,777" in it })
+    }
+
+    @Test fun accountIsAddedAndPaidFrom() {
+        launch()
+        open(AccountEditFragment.of(0))
+        on { field2(it, R.id.name).setText("Savings"); field2(it, R.id.opening).setText("5000") }
+        on { it.recreate() }
+        saveForm()
+        assertNull(detail())
+        val account = runBlocking { app.repository.snapshot() }.accounts.single { it.name == "Savings" }
+        assertEquals(500000L, account.opening)
+        open(ExpenseEditFragment.new(goa))
+        on { field2(it, R.id.amount).setText("1000") }
+        press(R.id.account_row)
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        val row = (0 until dialog.listView.count).first { dialog.listView.adapter.getItem(it) == "Savings" }
+        on { dialog.listView.performItemClick(null, row, row.toLong()) }
+        assertTrue("Savings" in detailTexts())
+        // Someone else paying takes nothing out of it.
+        val other = runBlocking { app.repository.snapshot() }.members(goa).first { !it.isMe }.id
+        val me = runBlocking { app.repository.snapshot() }.me!!.id
+        on { (detailNow(it) as ExpenseEditFragment).model.edit { copy(payers = mapOf(other to 0L)) } }
+        assertEquals(View.GONE, on { detailNow(it).requireView().findViewById<View>(R.id.account_row).visibility })
+        on { (detailNow(it) as ExpenseEditFragment).model.edit { copy(payers = mapOf(me to 0L)) } }
+        saveForm()
+        assertEquals(400000L, runBlocking { app.repository.snapshot() }.balance(account.id))
+        open(AccountFragment.of(account.id))
+        assertTrue(detailTexts().toString(), "₹4,000" in detailTexts())
+        runBlocking { app.repository.deleteAccount(account.id) }
+        settle()
+        assertNull(detail())
+    }
+
     @Test fun pillFollowsTheSelectedTab() {
         launch()
         on { redraw(it) }
-        for (id in listOf(R.id.tab_activity, R.id.tab_home, R.id.tab_settings)) {
+        for (id in listOf(R.id.tab_activity, R.id.tab_home, R.id.tab_more)) {
             tab(id)
             on { redraw(it) }
             on {

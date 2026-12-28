@@ -11,6 +11,7 @@ import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.ColorUtils
 import com.onesplit.app.R
+import com.onesplit.app.data.Account
 import com.onesplit.app.data.Category
 import com.onesplit.app.data.Person
 
@@ -18,6 +19,7 @@ import com.onesplit.app.data.Person
 data class Avatar(val initial: String? = null, @param:DrawableRes val icon: Int = 0, val hue: Int = 0) {
     companion object {
         fun of(person: Person?) = Avatar(initial = person?.name?.trim()?.firstOrNull()?.uppercase() ?: "?", hue = person?.color ?: 0)
+        fun of(account: Account) = Avatar(icon = account.kind.icon, hue = account.kind.ordinal + 2)
         fun of(category: Category) = Avatar(icon = category.icon, hue = category.ordinal)
     }
 }

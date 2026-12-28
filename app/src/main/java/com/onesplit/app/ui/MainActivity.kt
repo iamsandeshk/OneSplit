@@ -29,7 +29,7 @@ import com.onesplit.app.ui.activity.ActivityFragment
 import com.onesplit.app.ui.groups.GroupDetailFragment
 import com.onesplit.app.ui.groups.GroupsFragment
 import com.onesplit.app.ui.home.HomeFragment
-import com.onesplit.app.ui.settings.SettingsFragment
+import com.onesplit.app.ui.more.MoreFragment
 
 /**
  * The only activity. The four tabs stay alive side by side in [R.id.tab_host], which is what keeps
@@ -91,6 +91,10 @@ class MainActivity : AppCompatActivity() {
     private fun handle(intent: Intent) {
         val groupId = intent.getLongExtra(EXTRA_GROUP, 0)
         if (groupId != 0L) open(GroupDetailFragment.of(groupId, intent.getBooleanExtra(EXTRA_BALANCES, false)))
+    }
+
+    fun selectTab(id: Int) {
+        binding.navigation.selectedItemId = id
     }
 
     private fun showTab(id: Int) {
@@ -227,7 +231,7 @@ class MainActivity : AppCompatActivity() {
             "home" to (R.id.tab_home to ::HomeFragment),
             "groups" to (R.id.tab_groups to ::GroupsFragment),
             "activity" to (R.id.tab_activity to ::ActivityFragment),
-            "settings" to (R.id.tab_settings to ::SettingsFragment),
+            "more" to (R.id.tab_more to ::MoreFragment),
         )
     }
 }

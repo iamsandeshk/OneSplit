@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
 import com.onesplit.app.R
 import com.onesplit.app.databinding.ScreenBinding
+import com.onesplit.app.ui.settings.SettingsFragment
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -59,8 +60,11 @@ abstract class ScreenFragment : Fragment() {
         }
         if (menu != 0) {
             screen.toolbar.inflateMenu(menu)
-            screen.toolbar.setOnMenuItemClickListener(::onMenuItem)
             onMenuCreated(screen.toolbar.menu)
+        }
+        if (isTab) screen.toolbar.inflateMenu(R.menu.settings)
+        screen.toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.open_settings) true.also { main.open(SettingsFragment()) } else onMenuItem(item)
         }
         if (savedInstanceState == null) screen.appbar.setExpanded(isTab && hasRoomForHeader(), false)
     }

@@ -72,6 +72,11 @@ class ExpenseEditFragment : FormScreen() {
         b.dateRow.setOnClickListener { withState { s ->
             pickDate(LocalDate.ofEpochDay(s.draft.date)) { model.edit { copy(date = it.toEpochDay()) } }
         } }
+        b.accountRow.setOnClickListener { withState { s ->
+            choose(R.string.account, listOf(null) + s.accounts, s.accounts.find { it.id == s.draft.accountId }, { it?.name ?: getString(R.string.none) }) {
+                model.edit { copy(accountId = it?.id) }
+            }
+        } }
         b.payerRow.setOnClickListener { choosePayer() }
         b.modeRow.setOnClickListener { withState { s ->
             choose(R.string.split, SplitMode.entries, s.draft.splitMode, { getString(it.label) }, model::setMode)
@@ -141,6 +146,9 @@ class ExpenseEditFragment : FormScreen() {
         b.group.text = draft.groupId?.let { s.ledger.group[it]?.name } ?: getString(R.string.personal)
         b.category.setText(draft.category.label)
         b.date.text = requireContext().relativeDay(LocalDate.ofEpochDay(draft.date))
+        b.account.text = s.accounts.find { it.id == draft.accountId }?.name ?: getString(R.string.none)
+        b.accountRow.showIf(s.accounts.isNotEmpty())
+        b.accountDivider.showIf(s.accounts.isNotEmpty())
         b.repeat.setText(s.repeat?.label ?: R.string.never)
 
         val shared = draft.groupId != null

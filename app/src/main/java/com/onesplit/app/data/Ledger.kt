@@ -12,9 +12,11 @@ class Ledger(
     val expenses: List<Expense> = emptyList(),
     shares: List<ExpenseShare> = emptyList(),
     val settlements: List<Settlement> = emptyList(),
+    val accounts: List<Account> = emptyList(),
 ) {
     val person: Map<Long, Person> = people.associateBy { it.id }
     val me: Person? = people.firstOrNull { it.isMe }
+    val account: Map<Long, Account> = accounts.associateBy { it.id }
     val group: Map<Long, Group> = groups.associateBy { it.id }
     val expense: Map<Long, Expense> by lazy { expenses.associateBy { it.id } }
     val sharesOf: Map<Long, List<ExpenseShare>> = shares.groupBy { it.expenseId }
@@ -66,6 +68,25 @@ class Ledger(
     fun mySpend(expense: Expense): Long =
         if (expense.groupId == null) expense.total
         else sharesOf[expense.id]?.firstOrNull { it.personId == me?.id }?.owed ?: 0
+
+    /** What the expense took out of the account it was paid from: only what the user paid themselves. */
+    fun accountChange(expense: Expense): Long =
+        -(sharesOf[expense.id]?.firstOrNull { it.personId == me?.id }?.paid ?: 0)
+
+    fun accountChange(settlement: Settlement): Long = when (me?.id) {
+        settlement.toId -> settlement.amount
+        settlement.fromId -> -settlement.amount
+        else -> 0
+    }
+
+    private val balances by lazy {
+        val changes = HashMap<Long, Long>()
+        for (e in expenses) if (e.accountId != null) changes.merge(e.accountId, accountChange(e), Long::plus)
+        for (s in settlements) if (s.accountId != null) changes.merge(s.accountId, accountChange(s), Long::plus)
+        accounts.associate { it.id to it.opening + (changes[it.id] ?: 0) }
+    }
+
+    fun balance(accountId: Long): Long = balances[accountId] ?: 0
 
     data class Totals(val owed: Long = 0, val owe: Long = 0) {
         val net get() = owed - owe

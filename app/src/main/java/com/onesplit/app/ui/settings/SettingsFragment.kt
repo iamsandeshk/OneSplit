@@ -29,10 +29,8 @@ import com.onesplit.app.ui.MainActivity
 import com.onesplit.app.ui.ScreenFragment
 import com.onesplit.app.ui.askText
 import com.onesplit.app.ui.confirm
-import com.onesplit.app.ui.expense.RecurringFragment
 import com.onesplit.app.ui.expense.RemindersFragment
 import com.onesplit.app.ui.groups.GroupEditFragment
-import com.onesplit.app.ui.groups.PeopleFragment
 import com.onesplit.app.ui.padForBottomInsets
 import com.onesplit.app.ui.themeColor
 import com.onesplit.app.ui.toast
@@ -46,8 +44,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SettingsFragment : ScreenFragment() {
-    override val isTab = true
-
     override fun createContent(inflater: LayoutInflater, parent: FrameLayout): View =
         FragmentContainerView(inflater.context).apply { id = R.id.settings }
 
@@ -111,8 +107,6 @@ class SettingsList : PreferenceFragmentCompat() {
             on == false || ready
         }
         onClick("budget_row") { editBudget() }
-        onClick("people") { main.open(PeopleFragment()) }
-        onClick("recurring") { main.open(RecurringFragment()) }
         onClick("reminders") { main.open(RemindersFragment()) }
         onClick("backup") { create.launch("OneSplit ${LocalDate.now()}.json") }
         onClick("restore") { open.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
@@ -126,7 +120,7 @@ class SettingsList : PreferenceFragmentCompat() {
         super.onViewCreated(view, savedInstanceState)
         // The rows are see-through, and what is behind them follows the page in pure black.
         listView.clipToPadding = false
-        listView.padForBottomInsets(isTab = true)
+        listView.padForBottomInsets()
         listView.setBackgroundColor(requireContext().themeColor(R.attr.cardColor))
         listView.seslSetFillBottomColor(requireContext().themeColor(R.attr.pageColor))
     }
