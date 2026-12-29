@@ -120,7 +120,7 @@ class ScanFragment : FormScreen() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setTitle(getString(R.string.scan_receipt))
-        screen.actions.menu.findItem(R.id.save).setTitle(R.string.next)
+        screen.save.setText(R.string.next)
         val b = binding!!
         b.camera.setOnClickListener {
             photo.parentFile!!.mkdirs()
@@ -150,6 +150,7 @@ class ScanFragment : FormScreen() {
         )
         b.text.setTextIfChanged(s.text)
         val any = s.text.isNotBlank()
+        screen.save.isEnabled = any
         b.textCard.showIf(any)
         b.resultHeader.showIf(any)
         b.result.showIf(any)

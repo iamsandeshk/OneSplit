@@ -74,6 +74,7 @@ class ActivityFragment : ScreenFragment() {
     override fun createContent(inflater: LayoutInflater, parent: FrameLayout): View {
         val b = ContentActivityBinding.inflate(inflater, parent, false).also { binding = it }
         b.list.setUpRows(adapter)
+        b.list.seslHideBottomFadingEdge(true)
         b.list.padForBottomInsets(isTab = true)
         return b.root
     }
@@ -82,6 +83,7 @@ class ActivityFragment : ScreenFragment() {
         super.onViewCreated(view, savedInstanceState)
         setTitle(getString(R.string.activity))
         val b = binding!!
+        pinAbove(b.list)
         b.tabs.seslSetSubTabStyle()
         // Equal widths would cut the longest label short on a small phone.
         if (resources.configuration.screenWidthDp < 360) b.tabs.tabMode = TabLayout.MODE_SCROLLABLE

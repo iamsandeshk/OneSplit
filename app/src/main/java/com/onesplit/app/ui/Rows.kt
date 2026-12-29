@@ -10,7 +10,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.annotation.LayoutRes
+import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
+import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -49,7 +51,9 @@ sealed interface Row {
         val onLongClick: Click<View>? = null,
     ) : Row
 
-    data class Empty(val icon: Int, val title: String, val text: String) : Row {
+    data class Empty(
+        val icon: Int, val title: String, val text: String, val action: String? = null, val onAction: Click<View>? = null,
+    ) : Row {
         override val key get() = "empty"
     }
 
@@ -117,6 +121,9 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
                 icon.setImageResource(row.icon)
                 title.text = row.title
                 text.text = row.text
+                action.text = row.action
+                action.showIf(row.action != null)
+                action.setOnClickListener { row.onAction?.run?.invoke(it) }
             }
             is Row.Custom -> row.bind.run(view)
         }
@@ -194,4 +201,24 @@ fun RecyclerView.setUpRows(adapter: RowAdapter) {
     itemAnimator?.changeDuration = 0
     seslSetGoToTopEnabled(true)
     seslSetSmoothScrollEnabled(true)
+    fadeEdges()
+}
+
+/**
+ * SESL9's fading edges: rows melt into the page as they reach the header, and again at the bottom,
+ * in place of being cut off. SESL listens for insets to make room for a status bar over the list;
+ * the header is there instead, so that is undone. Call before [padForBottomInsets].
+ */
+fun RecyclerView.fadeEdges() {
+    seslSetFadingEdgeColor(context.themeColor(R.attr.pageColor))
+    seslSetFadingEdgeEnabled(true)
+    seslSetAllowTopFadingEdgeWithoutEdgeToEdge(true)
+    ViewCompat.setOnApplyWindowInsetsListener(this, null)
+}
+
+fun NestedScrollView.fadeEdges() {
+    seslSetFadingEdgeColor(context.themeColor(R.attr.pageColor))
+    seslSetFadingEdgeEnabled(true)
+    seslSetAllowTopFadingEdgeWithoutEdgeToEdge(true)
+    ViewCompat.setOnApplyWindowInsetsListener(this, null)
 }

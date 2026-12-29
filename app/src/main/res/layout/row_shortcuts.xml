@@ -12,14 +12,14 @@
 
         <com.onesplit.app.ui.AvatarView
             android:id="@+id/icon_0"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="12dp" />
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="10dp" />
         <TextView
-            style="@style/Text.Title"
+            style="@style/Text.Body"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/scan" />
+            android:text="@string/scan_receipt" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/personal"
@@ -27,13 +27,13 @@
 
         <com.onesplit.app.ui.AvatarView
             android:id="@+id/icon_1"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="12dp" />
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="10dp" />
         <TextView
-            style="@style/Text.Title"
+            style="@style/Text.Body"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/spending" />
+            android:text="@string/my_spending" />
     </LinearLayout>
 </LinearLayout>

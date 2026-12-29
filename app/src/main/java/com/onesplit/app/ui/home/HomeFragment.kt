@@ -99,7 +99,7 @@ class HomeFragment : ListScreen() {
             }
             val recent = state.ledger.expenses.take(8)
             if (recent.isEmpty()) {
-                add(Row.Empty(R.drawable.ic_receipt, getString(R.string.no_expenses), getString(R.string.no_expenses_hint)))
+                add(Row.Empty(R.drawable.ic_receipt, getString(R.string.no_expenses), getString(R.string.no_expenses_hint), getString(R.string.add_expense), click { main.open(ExpenseEditFragment.new(null)) }))
             } else {
                 add(Row.Header(getString(R.string.recent)))
                 recent.mapTo(this) { expense ->

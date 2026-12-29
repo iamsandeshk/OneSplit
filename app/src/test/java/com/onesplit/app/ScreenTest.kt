@@ -3,6 +3,8 @@ package com.onesplit.app
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.children
 import androidx.fragment.app.Fragment
@@ -16,6 +18,7 @@ import com.onesplit.app.ui.MainActivity
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 import java.io.File
+import java.time.Duration
 import java.time.LocalDate
 
 /** Shared by the tests that drive the real activity. */
@@ -96,6 +99,26 @@ abstract class ScreenTest {
     /** Nothing draws frames here, and the tab pill sets off when it is drawn on a new tab. */
     protected fun redraw(activity: MainActivity) = activity.window.decorView.run {
         draw(Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)))
+    }
+
+    protected fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    /** [dy] in dp over [ms], then time for the page to come to rest. */
+    protected fun MainActivity.swipe(fromY: Int, dy: Int, ms: Int, x: Int = 180) {
+        val density = resources.displayMetrics.density
+        val start = SystemClock.uptimeMillis()
+        val steps = (ms / 8).coerceAtLeast(2)
+        fun send(action: Int, step: Int) {
+            val y = (fromY + dy * step / steps.toFloat()) * density
+            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x * density, y, 0)
+            event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            window.decorView.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, 0)
+        for (step in 1..steps) { pass(8); send(MotionEvent.ACTION_MOVE, step) }
+        send(MotionEvent.ACTION_UP, steps)
+        pass(4000)
     }
 
     protected fun shoot(name: String, view: (MainActivity) -> View = { it.window.decorView }) {

@@ -18,6 +18,8 @@
         <item name="bottomNavigationStyle">@style/OneSplit.BottomNavigation</item>
         <item name="floatingActionButtonStyle">@style/OneSplit.Fab</item>
         <item name="bottomSheetDialogTheme">@style/OneSplit.BottomSheetDialog</item>
+        <!-- More than half of any button here, which makes all of them pills. -->
+        <item name="buttonCornerRadius">32dp</item>
         <item name="tabStyle">@style/Widget.Design.TabLayout.Light</item>
     </style>
 
@@ -225,9 +227,52 @@
         <item name="android:progressTint">?attr/colorPrimaryDark</item>
         <item name="android:indeterminateTint">?attr/colorPrimaryDark</item>
     </style>
-    <style name="PrimaryButton" parent="Widget.AppCompat.Button">
-        <item name="android:backgroundTint">?attr/colorPrimaryDark</item>
+    <!-- SESL's pill buttons, which shrink a little under the finger as One UI's do. One accented
+         button at most in any place, for what most people will want there. -->
+    <style name="SecondaryButton" parent="Widget.AppCompat.Button">
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:stateListAnimator">?attr/seslSmallTouchAnimator</item>
+    </style>
+    <style name="PrimaryButton" parent="SecondaryButton">
+        <item name="android:backgroundTint">@color/primary_button</item>
         <item name="android:textColor">@color/on_accent</item>
+    </style>
+    <style name="PrimaryButton.Large">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:maxWidth">280dp</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <style name="SecondaryButton.Large">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:maxWidth">280dp</item>
+        <item name="android:textSize">17sp</item>
+    </style>
+    <!-- A row of these fits three on a small phone. -->
+    <style name="SecondaryButton.Inline">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="PrimaryButton.Inline">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:textSize">14sp</item>
     </style>
     <style name="Form.Field" parent="Widget.AppCompat.EditText">
         <item name="android:layout_width">match_parent</item>
@@ -277,6 +322,7 @@
     <style name="Shortcut" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">76dp</item>
+        <item name="android:paddingHorizontal">10dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:gravity">center</item>
         <item name="android:orientation">horizontal</item>
@@ -294,10 +340,5 @@
         <item name="android:paddingEnd">0dp</item>
         <item name="android:textColor">?attr/colorPrimaryDark</item>
         <item name="android:textSize">15sp</item>
-    </style>
-
-    <!-- One UI's text-only bar for Cancel and Save. -->
-    <style name="OneSplit.BottomActions" parent="Widget.Design.Light.BottomNavigationView.Text">
-        <item name="android:background">?attr/pageColor</item>
     </style>
 </resources>

@@ -30,15 +30,16 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class AccountsFragment : ListScreen() {
-    override val menu = R.menu.add
+    override val hasFab = true
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        screen.toolbar.menu.findItem(R.id.add).setTitle(R.string.add_account)
         setTitle(getString(R.string.accounts))
+        showFab(R.string.add_account) { main.open(AccountEditFragment.of(0)) }
         observe(requireContext().app.repository.ledger.filterNotNull()) { ledger ->
             adapter.submit(
-                if (ledger.accounts.isEmpty()) listOf(Row.Empty(R.drawable.ic_wallet, getString(R.string.no_accounts), getString(R.string.no_accounts_hint)))
+                if (ledger.accounts.isEmpty()) listOf(Row.Empty(R.drawable.ic_wallet, getString(R.string.no_accounts), getString(R.string.no_accounts_hint), getString(R.string.add_account),
+                    click { main.open(AccountEditFragment.of(0)) }))
                 else ledger.accounts.map { account ->
                     val balance = ledger.balance(account.id)
                     Row.Item(
@@ -49,11 +50,6 @@ class AccountsFragment : ListScreen() {
                 }
             )
         }
-    }
-
-    override fun onMenuItem(item: MenuItem): Boolean {
-        main.open(AccountEditFragment.of(0))
-        return true
     }
 }
 

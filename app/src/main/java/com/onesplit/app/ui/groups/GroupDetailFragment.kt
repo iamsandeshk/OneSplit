@@ -6,7 +6,6 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.widget.FrameLayout
-import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.tabs.TabLayout
@@ -15,8 +14,10 @@ import com.onesplit.app.app
 import com.onesplit.app.data.Group
 import com.onesplit.app.data.Ledger
 import com.onesplit.app.databinding.ContentGroupBinding
+import com.onesplit.app.databinding.RowTransferBinding
 import com.onesplit.app.domain.Money
 import com.onesplit.app.ui.Avatar
+import com.onesplit.app.ui.Click
 import com.onesplit.app.ui.Row
 import com.onesplit.app.ui.RowAdapter
 import com.onesplit.app.ui.ScreenFragment
@@ -24,27 +25,31 @@ import com.onesplit.app.ui.Tone
 import com.onesplit.app.ui.balanceText
 import com.onesplit.app.ui.click
 import com.onesplit.app.ui.confirm
+import com.onesplit.app.ui.details
+import com.onesplit.app.ui.dp
 import com.onesplit.app.ui.expense.ExpenseDetailFragment
 import com.onesplit.app.ui.expense.ExpenseEditFragment
 import com.onesplit.app.ui.expense.ReminderDialogs
 import com.onesplit.app.ui.expenseRow
+import com.onesplit.app.ui.fadeIn
 import com.onesplit.app.ui.label
 import com.onesplit.app.ui.medium
 import com.onesplit.app.ui.observe
 import com.onesplit.app.ui.padForBottomInsets
-import com.onesplit.app.ui.settle.SettleFragment
 import com.onesplit.app.ui.setUpRows
+import com.onesplit.app.ui.settle.SettleFragment
 import com.onesplit.app.ui.showIf
 import com.onesplit.app.ui.stats.StatsFragment
 import com.onesplit.app.ui.tone
+import com.onesplit.app.ui.toneColor
 import com.onesplit.app.util.Exporter
 import com.onesplit.app.util.PaymentMessage
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 class GroupDetailFragment : ScreenFragment() {
     override val menu = R.menu.group
@@ -74,6 +79,7 @@ class GroupDetailFragment : ScreenFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = binding!!
+        pinAbove(binding.expenses, binding.balances)
         binding.tabs.seslSetSubTabStyle()
         for (title in listOf(R.string.expenses, R.string.balances)) {
             binding.tabs.addTab(binding.tabs.newTab().setText(title), false)
@@ -90,9 +96,15 @@ class GroupDetailFragment : ScreenFragment() {
     }
 
     private fun showTab(position: Int) {
+        val moved = position != tab
         tab = position
-        binding?.expenses?.showIf(position == 0)
-        binding?.balances?.showIf(position == 1)
+        val b = binding ?: return
+        b.expenses.showIf(position == 0)
+        b.balances.showIf(position == 1)
+        showPillsOver(if (position == 0) b.expenses else b.balances)
+        // Comes in from the side its tab is on.
+        val away = requireContext().dp(if ((position == 1) == (b.root.layoutDirection == View.LAYOUT_DIRECTION_LTR)) 40 else -40)
+        if (moved) (if (position == 0) b.expenses else b.balances).fadeIn(away.toFloat())
     }
 
     private fun show(ledger: Ledger) {
@@ -106,7 +118,8 @@ class GroupDetailFragment : ScreenFragment() {
 
     private fun expenseRows(ledger: Ledger): List<Row> = buildList {
         val list = ledger.expenses(groupId)
-        if (list.isEmpty()) add(Row.Empty(R.drawable.ic_receipt, getString(R.string.no_expenses), getString(R.string.no_group_expenses_hint)))
+        if (list.isEmpty()) add(Row.Empty(R.drawable.ic_receipt, getString(R.string.no_expenses), getString(R.string.no_group_expenses_hint), getString(R.string.add_expense),
+            click { main.open(ExpenseEditFragment.new(groupId)) }))
         val format = DateTimeFormatter.ofPattern("LLLL yyyy")
         list.groupBy { YearMonth.from(LocalDate.ofEpochDay(it.date)) }.forEach { (month, items) ->
             add(Row.Header(month.format(format)))
@@ -129,12 +142,30 @@ class GroupDetailFragment : ScreenFragment() {
                 t.to -> getString(R.string.person_pays_you, ledger.name(t.from))
                 else -> getString(R.string.person_pays_person, ledger.name(t.from), ledger.name(t.to))
             }
-            add(Row.Item(
-                "transfer:${t.from}:${t.to}", title, getString(if (mine) R.string.tap_to_settle else R.string.tap_to_record),
-                Avatar.of(ledger.person[if (t.from == me) t.to else t.from]), Money.format(t.amount, group.currency),
-                tone = if (t.to == me) Tone.POSITIVE else if (t.from == me) Tone.NEGATIVE else Tone.NORMAL,
-                onClick = click { transferActions(title, t.from, t.to, t.amount, if (mine) (if (t.from == me) t.to else t.from) else null) },
-            ))
+            val key = "transfer:${t.from}:${t.to}"
+            val settle = { main.open(SettleFragment.of(groupId, t.from, t.to, t.amount)) }
+            if (!mine) {
+                add(Row.Item(
+                    key, title, getString(R.string.tap_to_record), Avatar.of(ledger.person[t.from]),
+                    Money.format(t.amount, group.currency), onClick = click(settle),
+                ))
+                continue
+            }
+            val other = if (t.from == me) t.to else t.from
+            val toMe = t.to == me
+            val amount = Money.format(t.amount, group.currency)
+            add(Row.Custom(key, R.layout.row_transfer, listOf(title, amount, ledger.person[other]), bind = Click { view ->
+                RowTransferBinding.bind(view).run {
+                    avatar.avatar = Avatar.of(ledger.person[other])
+                    this.title.text = title
+                    this.amount.text = amount
+                    this.amount.setTextColor(view.context.toneColor(if (toMe) Tone.POSITIVE else Tone.NEGATIVE))
+                    this.settle.setOnClickListener { settle() }
+                    remind.setOnClickListener { ReminderDialogs.add(this@GroupDetailFragment, groupId, other) }
+                    message.showIf(toMe)
+                    message.setOnClickListener { sendMessage(other, t.amount) }
+                }
+            }))
         }
         add(Row.Header(getString(R.string.members)))
         val net = ledger.net(groupId)
@@ -158,30 +189,20 @@ class GroupDetailFragment : ScreenFragment() {
         val payments = ledger.settlements(groupId)
         if (payments.isNotEmpty()) add(Row.Header(getString(R.string.payment_history)))
         for (p in payments) {
+            val title = getString(R.string.person_paid_person, name(p.fromId), name(p.toId))
+            val text = "${LocalDate.ofEpochDay(p.date).medium()} · ${getString(p.method.label)}"
+            val amount = Money.format(p.amount, p.currency)
             add(Row.Item(
-                "payment:${p.id}", getString(R.string.person_paid_person, name(p.fromId), name(p.toId)),
-                "${LocalDate.ofEpochDay(p.date).medium()} · ${getString(p.method.label)}",
-                Avatar(icon = R.drawable.ic_settle, hue = 2), Money.format(p.amount, p.currency),
+                "payment:${p.id}", title, text, Avatar(icon = R.drawable.ic_settle, hue = 2), amount,
                 onClick = click {
-                    confirm(R.string.delete_payment, R.string.delete_payment_message, R.string.delete) {
-                        main.lifecycleScope.launch { repository.deleteSettlement(p.id) }
+                    details(title, "$amount\n$text") {
+                        confirm(R.string.delete_payment, R.string.delete_payment_message, R.string.delete) {
+                            main.lifecycleScope.launch { repository.deleteSettlement(p.id) }
+                        }
                     }
                 },
             ))
         }
-    }
-
-    private fun transferActions(title: String, from: Long, to: Long, amount: Long, remindAbout: Long?) {
-        val settle = { main.open(SettleFragment.of(groupId, from, to, amount)) }
-        if (remindAbout == null) return settle()
-        val actions = listOfNotNull<Pair<Int, () -> Unit>>(
-            R.string.settle_up to settle,
-            (R.string.send_message to { sendMessage(from, amount) }).takeIf { remindAbout == from },
-            R.string.remind_me to { ReminderDialogs.add(this, groupId, remindAbout) },
-        )
-        AlertDialog.Builder(requireContext()).setTitle(title)
-            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, which -> actions[which].second() }
-            .show()
     }
 
     private fun sendMessage(to: Long, amount: Long) {

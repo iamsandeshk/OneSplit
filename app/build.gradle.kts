@@ -45,7 +45,7 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "3g"
-                it.maxParallelForks = 2
+                it.maxParallelForks = 3
                 // Set -Ponesplit.screenshots=<dir> to have ScreenshotTest write PNGs there.
                 project.findProperty("onesplit.screenshots")?.let { dir -> it.systemProperty("onesplit.screenshots", dir) }
             }

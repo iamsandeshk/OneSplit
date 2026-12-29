@@ -38,7 +38,7 @@ class FlowTest : ScreenTest() {
     private fun press(id: Int) = on { detailNow(it).requireView().findViewById<View>(id).performClick() }
     private fun detailNow(activity: com.onesplit.app.ui.MainActivity) = activity.supportFragmentManager.findFragmentById(R.id.detail_host)!!
     private fun saveForm() = on {
-        detailNow(it).requireView().findViewById<BottomNavigationView>(R.id.actions).findViewById<View>(R.id.save).performClick()
+        detailNow(it).requireView().findViewById<View>(R.id.save).performClick()
     }
     private fun people() = detail()!!.requireView().findViewById<android.view.ViewGroup>(R.id.people).children.toList()
 
@@ -228,6 +228,93 @@ class FlowTest : ScreenTest() {
         }
     }
 
+    @Test fun tabsSlideAwayUnderThePageThatCoversThem() {
+        launch()
+        fun pane() = on { it.findViewById<View>(R.id.tab_pane) }
+        /** Stops part of the way through the page transition, with everything where a frame would show it. */
+        fun midway(action: (com.onesplit.app.ui.MainActivity) -> Unit): Triple<Float, Float, Float> {
+            var at = Triple(0f, 0f, 0f)
+            org.robolectric.shadows.ShadowChoreographer.setPaused(true)
+            org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
+            scenario.onActivity {
+                // A page that is closing is not a child any more, so it has to be found beforehand.
+                val leaving = it.findViewById<android.view.ViewGroup>(R.id.detail_host).getChildAt(0)
+                action(it)
+                val host = it.findViewById<android.view.ViewGroup>(R.id.detail_host)
+                repeat(4) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(16)) }
+                host.viewTreeObserver.dispatchOnPreDraw()
+                val pane = it.findViewById<View>(R.id.tab_pane)
+                org.robolectric.shadows.ShadowChoreographer.setPaused(false)
+                org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(1))
+                at = Triple((leaving ?: host.getChildAt(0)).x / host.width, pane.translationX / host.width, pane.alpha)
+            }
+            settle()
+            on { it.findViewById<View>(R.id.detail_host).viewTreeObserver.dispatchOnPreDraw() }
+            return at
+        }
+        for (action in listOf<(com.onesplit.app.ui.MainActivity) -> Unit>({ it.open(GroupDetailFragment.of(goa)) }, { it.back() })) {
+            val (page, tabs, alpha) = midway(action)
+            assertTrue("$page", page > 0f && page < 1f)
+            assertEquals(-(1 - page) / 3, tabs, 0.01f)
+            assertEquals(page, alpha, 0.01f)
+            assertEquals(if (detail() == null) 1f else 0f, pane().alpha, 0f)
+        }
+        assertEquals(0f, pane().translationX, 0f)
+        // Between two pages the tabs would only be in the way.
+        open(GroupDetailFragment.of(goa))
+        assertEquals(0f, midway { it.open(ExpenseDetailFragment.of(dinner)) }.third, 0f)
+        assertEquals(0f, midway { it.back() }.third, 0f)
+    }
+
+    @Test fun tappingTheCurrentTabGoesToTheTop() {
+        launch()
+        fun home(a: com.onesplit.app.ui.MainActivity) = a.supportFragmentManager.findFragmentByTag("home")!!
+        on { home(it).requireView().findViewById<AppBarLayout>(R.id.appbar).setExpanded(false, false); list(home(it)).scrollBy(0, 500) }
+        assertTrue(on { list(home(it)).computeVerticalScrollOffset() } > 0)
+        tab(R.id.tab_home)
+        settle()
+        assertEquals(0, on { list(home(it)).computeVerticalScrollOffset() })
+        assertEquals(0, on { home(it).requireView().findViewById<View>(R.id.appbar).top })
+    }
+
+    @Test fun balancesCanBeSettledRemindedAndMessagedDirectly() {
+        launch()
+        open(GroupDetailFragment.of(goa, balances = true))
+        assertTrue(detailTexts().toString(), "Settle up" in detailTexts() && "Remind me" in detailTexts())
+        // Nobody asks for money they owe themselves.
+        assertTrue("Message" !in detailTexts())
+        on { list(detailNow(it), R.id.balances).findViewById<View>(R.id.settle).performClick() }
+        assertTrue(detail() is SettleFragment)
+        saveForm()
+        assertTrue(detail() is GroupDetailFragment)
+        assertTrue("Settle up" !in detailTexts())
+    }
+
+    // From Android 13 SESL draws this with a shader, which needs a GPU.
+    @Config(sdk = [32])
+    @Test fun listsMeltIntoThePageWhenScrolled() {
+        launch()
+        for (key in listOf("home" to R.id.tab_home, "activity" to R.id.tab_activity)) {
+            tab(key.second)
+            val (still, scrolled) = on { a ->
+                val list = list(a.supportFragmentManager.findFragmentByTag(key.first))
+                val page = a.themeColor(R.attr.pageColor)
+                fun edge(): Boolean {
+                    val bitmap = android.graphics.Bitmap.createBitmap(list.width, list.height, android.graphics.Bitmap.Config.ARGB_8888)
+                    list.draw(android.graphics.Canvas(bitmap))
+                    // Inside a container, so anything but the page would show if it were cut off.
+                    fun away(y: Int) = (0..2).maxOf { shift -> kotlin.math.abs((bitmap.getPixel(list.width / 2, y) shr (8 * shift) and 0xFF) - (page shr (8 * shift) and 0xFF)) }
+                    return away(1) <= 4
+                }
+                assertTrue(key.first, list.seslIsFadingEdgeEnabled())
+                val before = edge()
+                list.scrollBy(0, a.resources.displayMetrics.density.toInt() * 100)
+                before to edge()
+            }
+            assertTrue("${key.first} $still", scrolled)
+        }
+    }
+
     @Test fun tabsKeepTheirScrollPositionAcrossSwitchesAndRotation() {
         launch()
         fun home() = on { it.supportFragmentManager.findFragmentByTag("home") }
@@ -344,4 +431,37 @@ class AppearanceTest {
             assertTrue("$color $dark $contrast", contrast >= 4.5)
         }
     }
+}
+
+/** What someone sees before they have added anything. */
+@RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w384dp-h1100dp-xhdpi")
+class FirstRunTest : ScreenTest() {
+    @Test fun emptyPagesSayWhatToDoAndOfferIt() {
+        launch()
+        fun tabView(a: com.onesplit.app.ui.MainActivity, key: String) = a.supportFragmentManager.findFragmentByTag(key)!!.requireView()
+        shoot("first-1home")
+        on { tabView(it, "home").offer().performClick() }
+        assertTrue(detail() is ExpenseEditFragment)
+        on { it.back() }
+        tab(R.id.tab_groups)
+        shoot("first-2groups")
+        on { tabView(it, "groups").offer().performClick() }
+        assertTrue(detail() is GroupEditFragment)
+        on { it.back() }
+        open(AccountsFragment())
+        shoot("first-3accounts")
+        on { detail2(it).requireView().offer().performClick() }
+        assertTrue(detail() is AccountEditFragment)
+        on { it.back() }
+        open(RecurringFragment())
+        shoot("first-4recurring")
+        on { detail2(it).requireView().offer().performClick() }
+        assertTrue(detail() is ExpenseEditFragment)
+    }
+
+    /** The button of the empty state, not the one that headers have. */
+    private fun View.offer() = findViewById<View>(R.id.icon).let { (it.parent as View).findViewById<View>(R.id.action) }
+
+    private fun detail2(a: com.onesplit.app.ui.MainActivity) = a.supportFragmentManager.findFragmentById(R.id.detail_host)!!
 }
