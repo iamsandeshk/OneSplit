@@ -40,6 +40,8 @@ class ExpenseEditModel(
         /** Everyone who can be in the split: the group, plus anyone who has since left it. */
         val candidates get() = (draft.groupId?.let { ledger.members(it).map { p -> p.id } } ?: listOfNotNull(ledger.me?.id))
             .plus(draft.people).plus(draft.payers.keys).distinct()
+        /** Those the bill can be put down to. Nobody gives money to themselves. */
+        val choices get() = if (draft.splitMode == SplitMode.GIVEN) candidates.filter { it != draft.payers.keys.singleOrNull() } else candidates
         /** The accounts it can have been paid from. None if someone else paid. */
         val accounts get() = if (ledger.me?.id in draft.payers) ledger.accounts.filter { it.currency == draft.currency } else emptyList()
     }
@@ -81,7 +83,8 @@ class ExpenseEditModel(
 
     fun edit(change: ExpenseDraft.() -> ExpenseDraft) {
         val old = draft.value ?: return
-        val new = old.change()
+        var new = old.change()
+        if (new.splitMode == SplitMode.GIVEN && new.payers.keys.singleOrNull() in new.people) new = new.copy(people = emptyList())
         if (new != old) set(new)
     }
 
@@ -108,6 +111,14 @@ class ExpenseEditModel(
     /** Switching modes starts from an even split, so the numbers add up before anything is typed. */
     fun setMode(mode: SplitMode) = edit {
         if (mode == splitMode) return@edit this
+        val everyone = groupId?.let { state.value?.ledger?.members(it)?.map { p -> p.id } } ?: people
+        // The one person money was given to says nothing about who a split is between.
+        val people = when {
+            mode == SplitMode.GIVEN -> (everyone - payers.keys).let { if (it.size == 1) it else emptyList() }
+            splitMode == SplitMode.GIVEN -> everyone
+            mode == SplitMode.ITEMS -> (people + everyone).distinct()
+            else -> people
+        }
         val even = List(people.size) { 1L }
         val inputs = when (mode) {
             SplitMode.EXACT -> people.zip(Money.allocate(subtotal, even)).toMap()
@@ -115,16 +126,17 @@ class ExpenseEditModel(
             SplitMode.SHARES -> people.associateWith { 100L }
             else -> emptyMap()
         }
-        val everyone = groupId?.let { state.value?.ledger?.members(it)?.map { p -> p.id } } ?: people
         copy(
             splitMode = mode, inputs = inputs,
             subtotal = if (splitMode == SplitMode.ITEMS) items.sumOf { it.unitPrice * it.quantity } else subtotal,
-            people = if (mode == SplitMode.ITEMS) (people + everyone).distinct() else people,
+            people = people,
+            gives = if (mode == SplitMode.GIVEN) emptyMap() else gives,
         )
     }
 
     fun togglePerson(id: Long) = edit {
         when {
+            splitMode == SplitMode.GIVEN -> copy(people = listOf(id))
             id in people -> copy(people = people - id, inputs = inputs - id, gives = gives - id)
             splitMode == SplitMode.SHARES -> copy(people = people + id, inputs = inputs + (id to 100L))
             else -> copy(people = people + id)

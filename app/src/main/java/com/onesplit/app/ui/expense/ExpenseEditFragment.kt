@@ -172,6 +172,9 @@ class ExpenseEditFragment : FormScreen() {
             ?: getString(R.string.people_count, draft.payers.size)
         b.mode.setText(draft.splitMode.label)
         showPeople(s)
+        // Only for expenses that already have one; a whole amount is given by choosing so as the split.
+        b.giveRow.showIf(draft.gives.isNotEmpty())
+        b.giveDivider.showIf(draft.gives.isNotEmpty())
         b.give.text = when (draft.gives.size) {
             0 -> getString(R.string.none)
             1 -> draft.gives.entries.single().let { (from, to) -> getString(R.string.gives_to, personName(s, from), personName(s, to)) }
@@ -203,6 +206,8 @@ class ExpenseEditFragment : FormScreen() {
         fun money(value: Long) = Money.format(kotlin.math.abs(value), s.draft.currency)
         return when (s.result.error) {
             SplitError.NO_AMOUNT -> getString(R.string.enter_amount)
+            SplitError.NOT_ONE_PERSON ->
+                getString(if (s.draft.payers.keys.singleOrNull() == s.ledger.me?.id) R.string.choose_given else R.string.choose_given_other)
             SplitError.NO_PEOPLE -> getString(R.string.choose_people)
             SplitError.EXACT_MISMATCH -> getString(if (left > 0) R.string.left_to_assign else R.string.over_assigned, money(left))
             SplitError.PERCENT_MISMATCH ->
@@ -221,7 +226,8 @@ class ExpenseEditFragment : FormScreen() {
     private fun showPeople(s: ExpenseEditModel.State) {
         val list = binding!!.people
         val draft = s.draft
-        val people = s.candidates
+        val people = s.choices
+        val one = draft.splitMode == SplitMode.GIVEN
         if (list.childCount != people.size) {
             list.removeAllViews()
             repeat(people.size) { list.addView(RowSplitBinding.inflate(layoutInflater, list, false).root) }
@@ -242,7 +248,9 @@ class ExpenseEditFragment : FormScreen() {
                     else -> getString(R.string.share_includes, Money.format(owed, draft.currency), from.joinToString { personName(s, it).inSentence() })
                 }
                 subtitle.showIf(owed != null)
-                check.showIf(draft.splitMode != SplitMode.ITEMS)
+                check.showIf(draft.splitMode != SplitMode.ITEMS && !one)
+                radio.showIf(one)
+                radio.isChecked = included
                 check.isChecked = included
                 root.isClickable = draft.splitMode != SplitMode.ITEMS
                 root.setOnClickListener(if (draft.splitMode == SplitMode.ITEMS) null else View.OnClickListener { model.togglePerson(person) })

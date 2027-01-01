@@ -59,6 +59,7 @@
     <string name="split_percent">By percentage</string>
     <string name="split_shares">By shares</string>
     <string name="split_items">By item</string>
+    <string name="split_given">Given to one person</string>
     <string name="split_heading">Split %s</string>
     <string name="every_day">Every day</string>
     <string name="every_week">Every week</string>
@@ -150,6 +151,11 @@
     <string name="edit_person">Edit person</string>
     <string name="person_in_use">They are part of a group or an expense, so they cannot be deleted</string>
     <string name="no_upi_id">No UPI ID</string>
+    <string name="pinned_group">Pinned group</string>
+    <string name="pin_hint">Choose where + on Home adds expenses</string>
+    <string name="pinned_hint">+ on Home adds expenses here</string>
+    <string name="group_pinned">Pinned. + on Home adds expenses to this group</string>
+    <string name="group_unpinned">Unpinned</string>
     <string name="groups_hint">Trips, homes and shared bills</string>
     <string name="accounts">Accounts</string>
     <string name="accounts_hint">Cash, banks, cards and wallets</string>
@@ -202,6 +208,8 @@
     <string name="several_people">Several people</string>
     <string name="people_count">%d people</string>
     <string name="enter_amount">Enter an amount</string>
+    <string name="choose_given">Choose who you gave it to</string>
+    <string name="choose_given_other">Choose who it was given to</string>
     <string name="choose_people">Choose at least one person</string>
     <string name="left_to_assign">%s left to assign</string>
     <string name="over_assigned">%s too much assigned</string>

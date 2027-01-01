@@ -207,6 +207,8 @@ class SettingsList : PreferenceFragmentCompat() {
                 main.lifecycleScope.launch {
                     val done = try {
                         app.repository.import(backup)
+                        // The same number may be another group in the backup.
+                        app.prefs.pinnedGroup = 0
                         true
                     } catch (e: android.database.SQLException) {
                         Log.w("Settings", "restore rejected", e)

@@ -130,7 +130,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
-                <View style="@style/Form.Divider" />
+                <View
+                    android:id="@+id/give_divider"
+                    style="@style/Form.Divider" />
                 <LinearLayout
                     android:id="@+id/give_row"
                     style="@style/Form.Row.Clickable">

@@ -13,6 +13,7 @@ import com.onesplit.app.databinding.RowTotalBinding
 import com.onesplit.app.domain.Adjustment
 import com.onesplit.app.domain.Money
 import com.onesplit.app.domain.SplitCalculator
+import com.onesplit.app.domain.SplitMode
 import com.onesplit.app.ui.Avatar
 import com.onesplit.app.ui.Click
 import com.onesplit.app.ui.ListScreen
@@ -72,7 +73,7 @@ class ExpenseDetailFragment : ListScreen() {
                 shares.filter { it.paid > 0 }.mapTo(this) {
                     Row.Item("paid:${it.personId}", name(it.personId), avatar = Avatar.of(ledger.person[it.personId]), end = money(it.paid))
                 }
-                add(Row.Header(getString(R.string.split_heading, getString(expense.splitMode.label).lowercase())))
+                add(Row.Header(if (expense.splitMode == SplitMode.GIVEN) getString(R.string.split_given) else getString(R.string.split_heading, getString(expense.splitMode.label).lowercase())))
                 fun inSentence(person: Long) = name(person).let { if (person == ledger.me?.id) it.lowercase() else it }
                 shares.filter { it.included || it.owed > 0 }.mapTo(this) {
                     val from = shares.filter { other -> other.givenTo == it.personId }

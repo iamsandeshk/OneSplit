@@ -67,6 +67,12 @@ class SplitTest {
         assertEquals(mapOf(1L to 0L, 2L to 3000L, 3L to 0L, 9L to 7000L), outside.owed)
     }
 
+    @Test fun givenGoesToExactlyOnePerson() {
+        val charges = Charges(tip = Adjustment(true, 1000))
+        assertEquals(mapOf(2L to 11000L), SplitCalculator.split(SplitMode.GIVEN, 10000, listOf(2L), charges = charges).owed)
+        for (wrong in listOf(emptyList(), people)) assertEquals(SplitError.NOT_ONE_PERSON, SplitCalculator.split(SplitMode.GIVEN, 10000, wrong).error)
+    }
+
     @Test fun exactMustAddUp() {
         assertEquals(mapOf(1L to 5000L, 2L to 3000L, 3L to 2000L), SplitCalculator.split(SplitMode.EXACT, 10000, people, mapOf(1L to 5000, 2L to 3000, 3L to 2000)).owed)
         val short = SplitCalculator.split(SplitMode.EXACT, 10000, people, mapOf(1L to 5000, 2L to 3000))

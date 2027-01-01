@@ -17,6 +17,8 @@ import com.onesplit.app.domain.Money
 import com.onesplit.app.ui.Avatar
 import com.onesplit.app.ui.Click
 import com.onesplit.app.ui.ListScreen
+import com.onesplit.app.app
+import com.onesplit.app.data.pinned
 import com.onesplit.app.ui.Row
 import com.onesplit.app.ui.Tone
 import com.onesplit.app.ui.balanceText
@@ -80,9 +82,11 @@ class HomeFragment : ListScreen() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setTitle(getString(R.string.app_name))
-        showFab(R.string.add_expense) { main.open(ExpenseEditFragment.new(null)) }
+        showFab(R.string.add_expense) { main.open(ExpenseEditFragment.new(pinned())) }
         observe(model.state) { if (it != null) show(it) }
     }
+
+    private fun pinned(): Long? = requireContext().app.run { repository.ledger.value?.pinned(prefs.pinnedGroup)?.id }
 
     private fun show(state: HomeModel.State) {
         val context = requireContext()
@@ -99,7 +103,7 @@ class HomeFragment : ListScreen() {
             }
             val recent = state.ledger.expenses.take(8)
             if (recent.isEmpty()) {
-                add(Row.Empty(R.drawable.ic_receipt, getString(R.string.no_expenses), getString(R.string.no_expenses_hint), getString(R.string.add_expense), click { main.open(ExpenseEditFragment.new(null)) }))
+                add(Row.Empty(R.drawable.ic_receipt, getString(R.string.no_expenses), getString(R.string.no_expenses_hint), getString(R.string.add_expense), click { main.open(ExpenseEditFragment.new(pinned())) }))
             } else {
                 add(Row.Header(getString(R.string.recent)))
                 recent.mapTo(this) { expense ->
@@ -123,7 +127,7 @@ class HomeFragment : ListScreen() {
         RowShortcutsBinding.bind(view).run {
             icon0.avatar = Avatar(icon = R.drawable.ic_camera, hue = 0)
             icon1.avatar = Avatar(icon = R.drawable.ic_wallet, hue = 2)
-            scan.setOnClickListener { main.open(ScanFragment.new(null)) }
+            scan.setOnClickListener { main.open(ScanFragment.new(pinned())) }
             personal.setOnClickListener { main.open(PersonalFragment()) }
         }
     })

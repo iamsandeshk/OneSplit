@@ -19,6 +19,7 @@ import com.onesplit.app.ui.stats.StatsFragment
 import com.onesplit.app.ui.themeColor
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -58,31 +59,86 @@ class FlowTest : ScreenTest() {
 
     private fun field2(activity: com.onesplit.app.ui.MainActivity, id: Int) = detailNow(activity).requireView().findViewById<EditText>(id)
 
-    @Test fun givingAShareToSomeoneElse() {
+    private fun pick(row: String) {
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        on { dialog.listView.run { performItemClick(null, (0 until adapter.count).first { adapter.getItem(it) == row }, 0) } }
+    }
+
+    @Test fun givingAllOfItToOnePerson() {
         launch()
+        val before = runBlocking { app.repository.snapshot() }.net(goa)
         open(ExpenseEditFragment.new(goa))
-        on { field2(it, R.id.amount).setText("1000"); field2(it, R.id.name).setText("Taxi") }
-        fun pick(row: String) {
-            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
-            on { dialog.listView.run { performItemClick(null, (0 until adapter.count).first { adapter.getItem(it) == row }, 0) } }
-        }
-        press(R.id.give_row); pick("Ravi"); pick("Asha")
-        assertTrue(detailTexts().toString(), detailTexts().containsAll(listOf("Ravi → Asha", "₹250, given to Asha", "₹500, includes Ravi")))
-        on { it.recreate() }
-        assertTrue("₹500, includes Ravi" in detailTexts())
-        scenario.onActivity { it.swipe(600, -400, 400) }
-        shoot("give-edit")
-        // Passing it on takes along what had been given before.
-        press(R.id.give_row); pick("Asha"); pick("You")
-        assertTrue(detailTexts().toString(), "₹750, includes Ravi, Asha" in detailTexts())
-        press(R.id.give_row); pick("Asha → You"); pick("Nobody")
-        assertTrue(detailTexts().toString(), "₹500, includes Ravi" in detailTexts())
+        on { field2(it, R.id.amount).setText("1000"); field2(it, R.id.name).setText("Lent for shopping") }
+        press(R.id.mode_row); pick("Given to one person")
+        // Everyone but the one who paid, and nobody chosen until someone is.
+        fun names() = people().map { it.findViewById<TextView>(R.id.title).text.toString() }
+        fun chosen() = people().filter { it.findViewById<android.widget.RadioButton>(R.id.radio).isChecked }.map { it.findViewById<TextView>(R.id.title).text.toString() }
+        assertEquals(listOf("Asha", "Meera", "Ravi"), names())
+        assertEquals(emptyList<String>(), chosen())
+        assertTrue(detailTexts().toString(), "Choose who you gave it to" in detailTexts())
         saveForm()
+        assertNotNull(detail())
+        on { people2(it)[0].performClick() }
+        on { people2(it)[2].performClick() }
+        assertEquals(listOf("Ravi"), chosen())
+        assertTrue("₹1,000" in detailTexts())
+        on { it.recreate() }
+        assertEquals(listOf("Ravi"), chosen())
+        scenario.onActivity { it.swipe(600, -400, 400) }
+        shoot("given-edit")
+        // If Ravi turns out to have paid, it cannot have been given to Ravi.
+        press(R.id.payer_row); pick("Ravi")
+        assertEquals(emptyList<String>(), chosen())
+        press(R.id.payer_row); pick("You")
+        // A split is between everyone again.
+        press(R.id.mode_row); pick("Equally")
+        assertEquals(4, detailTexts().count { it == "₹250" })
+        press(R.id.mode_row); pick("Given to one person")
+        on { people2(it)[2].performClick() }
+        saveForm()
+        assertNull(detail())
         val ledger = runBlocking { app.repository.snapshot() }
-        assertEquals(50000L, ledger.mySpend(ledger.expenses.maxBy { it.id }))
-        open(ExpenseDetailFragment.of(ledger.expenses.maxBy { it.id }.id))
-        assertTrue(detailTexts().toString(), detailTexts().containsAll(listOf("Given to you", "Includes Ravi")))
-        shoot("give-detail")
+        val ravi = ledger.people.first { it.name == "Ravi" }.id
+        val me = ledger.me!!.id
+        assertEquals(before + mapOf(me to before.getValue(me) + 100000, ravi to before.getValue(ravi) - 100000), ledger.net(goa))
+        val saved = ledger.expenses.maxBy { it.id }
+        open(ExpenseDetailFragment.of(saved.id))
+        assertTrue(detailTexts().toString(), "Given to one person" in detailTexts())
+        shoot("given-detail")
+        on { it.back() }
+        open(ExpenseEditFragment.edit(saved.id))
+        assertEquals(listOf("Ravi"), chosen())
+    }
+
+    @Test fun homeAddsToThePinnedGroupUntilItIsUnpinned() {
+        launch()
+        fun groups() = on { it.supportFragmentManager.findFragmentByTag("groups")!! }
+        fun row(title: String) = list(groups()).children.first { title in texts(it) }
+        /** The group a new expense started from Home is for. */
+        fun groupFromHome(): String {
+            tab(R.id.tab_home)
+            on { it.supportFragmentManager.findFragmentByTag("home")!!.requireView().findViewById<View>(R.id.fab).performClick() }
+            return on { a -> detailNow(a)!!.requireView().findViewById<TextView>(R.id.group).text.toString() }.also { on { it.back() } }
+        }
+        val unpinned = groupFromHome()
+        assertNotEquals("Goa trip", unpinned)
+        tab(R.id.tab_groups)
+        on { row("Pinned group").performClick() }
+        pick("Goa trip")
+        assertTrue("Goa trip" in texts(row("Pinned group")))
+        shoot("pinned")
+        repeat(2) { assertEquals("Goa trip", groupFromHome()) }
+        on { it.recreate() }
+        assertEquals("Goa trip", groupFromHome())
+        tab(R.id.tab_groups)
+        on { list(groups()).children.last { "Goa trip" in texts(it) && "Pinned group" !in texts(it) }.performLongClick() }
+        assertTrue("None" in texts(row("Pinned group")))
+        assertEquals(unpinned, groupFromHome())
+        // Archived since it was pinned.
+        on { app.prefs.pinnedGroup = goa }
+        runBlocking { app.repository.run { saveGroup(snapshot().group.getValue(goa).copy(archived = true), snapshot().members(goa).map { it.id }) } }
+        settle()
+        assertEquals(unpinned, groupFromHome())
     }
 
     @Test fun groupHistoryHasACardPerExpense() {

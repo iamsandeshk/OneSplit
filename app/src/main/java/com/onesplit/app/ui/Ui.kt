@@ -252,6 +252,7 @@ val SplitMode.label get() = when (this) {
     SplitMode.PERCENT -> R.string.split_percent
     SplitMode.SHARES -> R.string.split_shares
     SplitMode.ITEMS -> R.string.split_items
+    SplitMode.GIVEN -> R.string.split_given
 }
 val Frequency.label get() = when (this) {
     Frequency.DAILY -> R.string.every_day

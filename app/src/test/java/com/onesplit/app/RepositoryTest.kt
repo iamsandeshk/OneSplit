@@ -90,6 +90,7 @@ class RepositoryTest {
             draft().copy(splitMode = SplitMode.SHARES, inputs = mapOf(me to 100, asha to 150, ravi to 300)),
             draft().copy(splitMode = SplitMode.ITEMS, inputs = mapOf(me to 0, asha to 0, ravi to 0),
                 items = listOf(DraftItem("Rice", 2, 30000, setOf(me, asha)), DraftItem("Tea", 1, 30000, setOf(ravi)))),
+            draft().copy(splitMode = SplitMode.GIVEN, people = listOf(asha), inputs = mapOf(me to 0, asha to 0)),
             draft().copy(people = listOf(me, asha), inputs = mapOf(me to 0, asha to 0, ravi to 0), gives = mapOf(asha to ravi)),
             draft().copy(inputs = mapOf(me to 0, asha to 0, ravi to 0), gives = mapOf(asha to ravi, me to ravi)),
         ).map { it.copy(charges = Charges(discount = Adjustment(false, 5000), tax = Adjustment(true, 500)), notes = "n") }

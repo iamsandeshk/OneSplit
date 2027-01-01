@@ -2,7 +2,8 @@ package com.onesplit.app.domain
 
 import kotlinx.serialization.Serializable
 
-enum class SplitMode { EQUAL, EXACT, PERCENT, SHARES, ITEMS }
+/** [GIVEN] is not a split at all: the money was given to one person, who owes all of it. */
+enum class SplitMode { EQUAL, EXACT, PERCENT, SHARES, ITEMS, GIVEN }
 
 /** A charge or reduction on a bill: a fixed amount in minor units, or hundredths of a percent. */
 @Serializable
@@ -39,7 +40,7 @@ data class BillItem(val name: String, val quantity: Int, val unitPrice: Long, va
     val amount get() = Math.multiplyExact(unitPrice, quantity.toLong())
 }
 
-enum class SplitError { NO_AMOUNT, NO_PEOPLE, EXACT_MISMATCH, PERCENT_MISMATCH, NO_SHARES, NO_ITEMS, ITEM_UNASSIGNED }
+enum class SplitError { NO_AMOUNT, NO_PEOPLE, NOT_ONE_PERSON, EXACT_MISMATCH, PERCENT_MISMATCH, NO_SHARES, NO_ITEMS, ITEM_UNASSIGNED }
 
 data class SplitResult(
     val totals: BillTotals,
@@ -71,7 +72,7 @@ object SplitCalculator {
 
     /**
      * @param values exact amounts in minor units, percentages in hundredths, or shares in
-     *   hundredths, depending on [mode]. Ignored for equal and itemised splits.
+     *   hundredths, depending on [mode]. Ignored in the other modes.
      * @param gives who hands their whole part to whom. The other person then owes it as well.
      */
     fun split(
@@ -90,10 +91,11 @@ object SplitCalculator {
 
         if (mode == SplitMode.ITEMS && items.isEmpty()) return fail(SplitError.NO_ITEMS)
         if (base <= 0) return fail(SplitError.NO_AMOUNT)
+        if (mode == SplitMode.GIVEN && people.size != 1) return fail(SplitError.NOT_ONE_PERSON)
         if (people.isEmpty()) return fail(SplitError.NO_PEOPLE)
 
         val weights: List<Long> = when (mode) {
-            SplitMode.EQUAL -> people.map { 1L }
+            SplitMode.EQUAL, SplitMode.GIVEN -> people.map { 1L }
             SplitMode.EXACT -> people.map { values[it] ?: 0 }.also {
                 val left = base - it.sum()
                 if (left != 0L) return fail(SplitError.EXACT_MISMATCH, left)

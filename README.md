@@ -10,7 +10,8 @@ later. It needs no root, no Samsung privileges and no internet permission.
 
 - Groups with unlimited expenses, split equally, by amount, percentage, shares or item
 - Discount, service charge, GST/tax and tip, shared in proportion to what each person had
-- One person can take over another's whole share of an expense
+- Money given to one person, who then owes all of it
+- A pinned group, which expenses added from Home go to
 - Several payers per expense, debt simplification, UPI payment links and QR codes
 - Accounts for cash, banks, cards and wallets, whose balances follow what is paid from and into them
 - Personal spending with a monthly budget, recurring expenses, payment reminders, statistics
