@@ -90,6 +90,8 @@ class RepositoryTest {
             draft().copy(splitMode = SplitMode.SHARES, inputs = mapOf(me to 100, asha to 150, ravi to 300)),
             draft().copy(splitMode = SplitMode.ITEMS, inputs = mapOf(me to 0, asha to 0, ravi to 0),
                 items = listOf(DraftItem("Rice", 2, 30000, setOf(me, asha)), DraftItem("Tea", 1, 30000, setOf(ravi)))),
+            draft().copy(people = listOf(me, asha), inputs = mapOf(me to 0, asha to 0, ravi to 0), gives = mapOf(asha to ravi)),
+            draft().copy(inputs = mapOf(me to 0, asha to 0, ravi to 0), gives = mapOf(asha to ravi, me to ravi)),
         ).map { it.copy(charges = Charges(discount = Adjustment(false, 5000), tax = Adjustment(true, 500)), notes = "n") }
         for (draft in modes) {
             val id = repository.saveExpense(draft)
@@ -98,6 +100,14 @@ class RepositoryTest {
             assertEquals(89250L, shares.sumOf { it.owed })
             assertEquals(89250L, shares.sumOf { it.paid })
         }
+    }
+
+    @Test fun whoeverTakesAShareOwesIt() = runBlocking {
+        repository.saveExpense(draft().copy(gives = mapOf(ravi to asha)))
+        assertEquals(mapOf(me to 60000L, asha to -60000L), repository.snapshot().net(group).filterValues { it != 0L })
+        // It survives a backup.
+        repository.import(Backup.decode(repository.export().encode()))
+        assertEquals(asha, repository.snapshot().sharesOf.values.single().single { it.personId == ravi }.givenTo)
     }
 
     @Test fun incompleteExpensesAreRejected() {
@@ -143,7 +153,7 @@ class RepositoryTest {
         repository.import(Backup.decode(text))
         assertEquals(before.copy(createdAt = 0), repository.export().copy(createdAt = 0))
 
-        for (bad in listOf("", "{}", "[1]", text.dropLast(20), text.replace("onesplit-backup", "other"), text.replace("\"version\":2", "\"version\":99"))) {
+        for (bad in listOf("", "{}", "[1]", text.dropLast(20), text.replace("onesplit-backup", "other"), text.replace("\"version\":${Backup.VERSION}", "\"version\":99"))) {
             assertThrows(InvalidBackupException::class.java) { Backup.decode(bad) }
         }
         // A share that points at nobody: refused as a whole, with the existing data left alone.

@@ -73,8 +73,12 @@ class ExpenseDetailFragment : ListScreen() {
                     Row.Item("paid:${it.personId}", name(it.personId), avatar = Avatar.of(ledger.person[it.personId]), end = money(it.paid))
                 }
                 add(Row.Header(getString(R.string.split_heading, getString(expense.splitMode.label).lowercase())))
-                shares.filter { it.included }.mapTo(this) {
-                    Row.Item("owed:${it.personId}", name(it.personId), avatar = Avatar.of(ledger.person[it.personId]), end = money(it.owed))
+                fun inSentence(person: Long) = name(person).let { if (person == ledger.me?.id) it.lowercase() else it }
+                shares.filter { it.included || it.owed > 0 }.mapTo(this) {
+                    val from = shares.filter { other -> other.givenTo == it.personId }
+                    val given = it.givenTo?.let { to -> getString(R.string.given_to, inSentence(to)) }
+                        ?: from.takeIf { from.isNotEmpty() }?.let { getString(R.string.includes_share_of, from.joinToString { f -> inSentence(f.personId) }) }
+                    Row.Item("owed:${it.personId}", name(it.personId), given, avatar = Avatar.of(ledger.person[it.personId]), end = money(it.owed))
                 }
             }
             if (items.isNotEmpty()) {

@@ -212,6 +212,15 @@
     <string name="overpaid">%s more than the bill has been paid</string>
     <string name="shares_unit">shares</string>
     <string name="share_for">Amount for %s</string>
+    <string name="give_share">Give share to someone</string>
+    <string name="whose_share">Whose share?</string>
+    <string name="give_share_to">Who takes it?</string>
+    <string name="nobody">Nobody</string>
+    <string name="gives_to">%1$s → %2$s</string>
+    <string name="share_given">%1$s, given to %2$s</string>
+    <string name="share_includes">%1$s, includes %2$s</string>
+    <string name="given_to">Given to %s</string>
+    <string name="includes_share_of">Includes %s</string>
     <string name="amount_in">Amount (%s)</string>
     <string name="percentage">Percentage</string>
     <string name="enter_valid_number">Enter a valid number, up to 100 for a percentage</string>

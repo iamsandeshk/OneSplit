@@ -49,6 +49,8 @@ sealed interface Row {
         val tone: Tone = Tone.NORMAL,
         val onClick: Click<View>? = null,
         val onLongClick: Click<View>? = null,
+        /** In a container of its own instead of sharing one with its neighbours. */
+        val alone: Boolean = false,
     ) : Row
 
     data class Empty(
@@ -157,7 +159,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.Holder>() {
 
         private fun inCard(row: Row) = row is Row.Item || row is Row.Custom && row.inCard
 
-        private fun joins(row: Row?) = row is Row.Item || row is Row.Custom && row.joins
+        private fun joins(row: Row?) = row is Row.Item && !row.alone || row is Row.Custom && row.joins
         private fun isFirst(rows: List<Row>, i: Int) = !joins(rows[i]) || !joins(rows.getOrNull(i - 1))
         private fun isLast(rows: List<Row>, i: Int) = !joins(rows[i]) || !joins(rows.getOrNull(i + 1))
     }

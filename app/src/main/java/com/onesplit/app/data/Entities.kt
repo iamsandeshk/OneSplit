@@ -131,6 +131,8 @@ data class ExpenseShare(
     val included: Boolean,
     /** What was typed for them: an amount, or hundredths of a percent or share. */
     val input: Long,
+    /** Who took over their part, if they gave it to someone. [owed] is what is left after that. */
+    @ColumnInfo(defaultValue = "NULL") val givenTo: Long? = null,
 )
 
 @Serializable
@@ -257,6 +259,8 @@ data class ExpenseDraft(
     val notes: String = "",
     val recurringId: Long? = null,
     val accountId: Long? = null,
+    /** Who gives their whole part to whom. */
+    val gives: Map<Long, Long> = emptyMap(),
 )
 
 @Serializable

@@ -48,6 +48,17 @@ fun expenseRow(
     )
 }
 
+/** An expense in a group's history: a card with what it was for, who paid and the whole amount. */
+fun expenseCard(context: Context, ledger: Ledger, expense: Expense, onClick: (Expense) -> Unit): Row.Item {
+    val payers = ledger.sharesOf[expense.id].orEmpty().filter { it.paid > 0 }
+        .joinToString { if (it.personId == ledger.me?.id) context.getString(R.string.you) else ledger.name(it.personId) }
+    val date = context.relativeDay(LocalDate.ofEpochDay(expense.date))
+    return Row.Item(
+        "expense:${expense.id}", expense.title, "$payers · $date", Avatar.of(expense.category),
+        Money.format(expense.total, expense.currency), onClick = click { onClick(expense) }, alone = true,
+    )
+}
+
 /** "You are owed ₹200", "You owe ₹200" or "Settled up". */
 fun balanceText(context: Context, net: Long, currency: String): String = when {
     net > 0 -> context.getString(R.string.you_are_owed_amount, Money.format(net, currency))

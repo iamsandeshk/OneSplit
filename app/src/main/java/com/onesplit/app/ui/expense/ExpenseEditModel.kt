@@ -93,7 +93,7 @@ class ExpenseEditModel(
         // Without decimals in one currency and two in the other, the digits would mean another amount.
         fun rescale(amount: Long) = Money.parse(Money.plain(amount, draft.currency), currency) ?: 0
         return draft.copy(
-            groupId = group?.id, currency = currency, people = people, payers = mapOf(me to 0L), inputs = emptyMap(),
+            groupId = group?.id, currency = currency, people = people, payers = mapOf(me to 0L), inputs = emptyMap(), gives = emptyMap(),
             splitMode = if (draft.splitMode == SplitMode.ITEMS) SplitMode.ITEMS else SplitMode.EQUAL,
             subtotal = rescale(draft.subtotal),
             items = draft.items.map { it.copy(people = people.toSet(), unitPrice = rescale(it.unitPrice)) },
@@ -125,10 +125,15 @@ class ExpenseEditModel(
 
     fun togglePerson(id: Long) = edit {
         when {
-            id in people -> copy(people = people - id, inputs = inputs - id)
+            id in people -> copy(people = people - id, inputs = inputs - id, gives = gives - id)
             splitMode == SplitMode.SHARES -> copy(people = people + id, inputs = inputs + (id to 100L))
             else -> copy(people = people + id)
         }
+    }
+
+    /** Hands all of [from]'s part to [to], along with any that had been given to them. Null takes it back. */
+    fun give(from: Long, to: Long?) = edit {
+        copy(gives = if (to == null) gives - from else gives.mapValues { if (it.value == from) to else it.value } + (from to to))
     }
 
     fun setInput(id: Long, value: Long) = edit { copy(inputs = inputs + (id to value)) }

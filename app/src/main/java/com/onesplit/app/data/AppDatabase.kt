@@ -116,14 +116,14 @@ interface AppDao {
         Settlement::class, Recurring::class, Reminder::class, ActivityEvent::class,
         Account::class,
     ],
-    version = 2,
+    version = 3,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
 
     companion object {
         fun open(context: Context, name: String = "onesplit.db"): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(ADD_ACCOUNTS).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(ADD_ACCOUNTS, ADD_GIVEN_SHARES).build()
 
         private val ADD_ACCOUNTS = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -136,6 +136,11 @@ abstract class AppDatabase : RoomDatabase() {
                     db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_accountId` ON `$table` (`accountId`)")
                 }
             }
+        }
+
+        private val ADD_GIVEN_SHARES = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) =
+                db.execSQL("ALTER TABLE expense_shares ADD COLUMN givenTo INTEGER DEFAULT NULL")
         }
 
         fun inMemory(context: Context): AppDatabase =

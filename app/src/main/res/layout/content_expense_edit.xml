@@ -130,6 +130,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
+                <View style="@style/Form.Divider" />
+                <LinearLayout
+                    android:id="@+id/give_row"
+                    style="@style/Form.Row.Clickable">
+                    <TextView
+                        style="@style/Form.Label"
+                        android:text="@string/give_share" />
+                    <TextView
+                        android:id="@+id/give"
+                        style="@style/Form.Value" />
+                </LinearLayout>
             </com.onesplit.app.ui.CardLayout>
         </LinearLayout>
         <LinearLayout

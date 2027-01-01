@@ -58,6 +58,48 @@ class FlowTest : ScreenTest() {
 
     private fun field2(activity: com.onesplit.app.ui.MainActivity, id: Int) = detailNow(activity).requireView().findViewById<EditText>(id)
 
+    @Test fun givingAShareToSomeoneElse() {
+        launch()
+        open(ExpenseEditFragment.new(goa))
+        on { field2(it, R.id.amount).setText("1000"); field2(it, R.id.name).setText("Taxi") }
+        fun pick(row: String) {
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+            on { dialog.listView.run { performItemClick(null, (0 until adapter.count).first { adapter.getItem(it) == row }, 0) } }
+        }
+        press(R.id.give_row); pick("Ravi"); pick("Asha")
+        assertTrue(detailTexts().toString(), detailTexts().containsAll(listOf("Ravi → Asha", "₹250, given to Asha", "₹500, includes Ravi")))
+        on { it.recreate() }
+        assertTrue("₹500, includes Ravi" in detailTexts())
+        scenario.onActivity { it.swipe(600, -400, 400) }
+        shoot("give-edit")
+        // Passing it on takes along what had been given before.
+        press(R.id.give_row); pick("Asha"); pick("You")
+        assertTrue(detailTexts().toString(), "₹750, includes Ravi, Asha" in detailTexts())
+        press(R.id.give_row); pick("Asha → You"); pick("Nobody")
+        assertTrue(detailTexts().toString(), "₹500, includes Ravi" in detailTexts())
+        saveForm()
+        val ledger = runBlocking { app.repository.snapshot() }
+        assertEquals(50000L, ledger.mySpend(ledger.expenses.maxBy { it.id }))
+        open(ExpenseDetailFragment.of(ledger.expenses.maxBy { it.id }.id))
+        assertTrue(detailTexts().toString(), detailTexts().containsAll(listOf("Given to you", "Includes Ravi")))
+        shoot("give-detail")
+    }
+
+    @Test fun groupHistoryHasACardPerExpense() {
+        launch()
+        open(GroupDetailFragment.of(goa))
+        val texts = detailTexts()
+        assertTrue(texts.toString(), texts.containsAll(listOf("Villa", "₹24,000", "Scooter hire", "₹1,800")))
+        assertTrue(texts.toString(), texts.any { it.startsWith("Asha · ") } && texts.any { it.startsWith("You · ") })
+        on { a ->
+            val list = list(detailNow(a), R.id.expenses)
+            // Months are rows too; every expense stands apart from the next.
+            val cards = list.children.filter { it.findViewById<View>(R.id.avatar) != null }.toList()
+            assertTrue(cards.size >= 3)
+            cards.zipWithNext { above, below -> assertTrue(below.top > above.bottom) }
+        }
+    }
+
     @Test fun unequalSplitIsCheckedBeforeSaving() {
         launch()
         open(ExpenseEditFragment.new(goa))

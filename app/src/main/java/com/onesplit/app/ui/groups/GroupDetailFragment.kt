@@ -30,7 +30,7 @@ import com.onesplit.app.ui.dp
 import com.onesplit.app.ui.expense.ExpenseDetailFragment
 import com.onesplit.app.ui.expense.ExpenseEditFragment
 import com.onesplit.app.ui.expense.ReminderDialogs
-import com.onesplit.app.ui.expenseRow
+import com.onesplit.app.ui.expenseCard
 import com.onesplit.app.ui.fadeIn
 import com.onesplit.app.ui.label
 import com.onesplit.app.ui.medium
@@ -124,7 +124,7 @@ class GroupDetailFragment : ScreenFragment() {
         list.groupBy { YearMonth.from(LocalDate.ofEpochDay(it.date)) }.forEach { (month, items) ->
             add(Row.Header(month.format(format)))
             items.mapTo(this) { expense ->
-                expenseRow(requireContext(), ledger, expense) { main.open(ExpenseDetailFragment.of(it.id)) }
+                expenseCard(requireContext(), ledger, expense) { main.open(ExpenseDetailFragment.of(it.id)) }
             }
         }
     }

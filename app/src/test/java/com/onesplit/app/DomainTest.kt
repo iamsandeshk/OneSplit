@@ -58,6 +58,15 @@ class SplitTest {
         mapOf(1L to 3334L, 2L to 3333L, 3L to 3333L), SplitCalculator.split(SplitMode.EQUAL, 10000, people).owed,
     )
 
+    @Test fun aShareCanBeGivenToSomeoneElse() {
+        val result = SplitCalculator.split(SplitMode.EQUAL, 10000, people, charges = Charges(tax = Adjustment(true, 500)), gives = mapOf(3L to 2L))
+        assertEquals(mapOf(1L to 3500L, 2L to 7000L, 3L to 0L), result.owed)
+        assertEquals(mapOf(1L to 3500L, 2L to 3500L, 3L to 3500L), result.own)
+        // To someone who was not part of it, and from two people at once.
+        val outside = SplitCalculator.split(SplitMode.EXACT, 10000, people, mapOf(1L to 5000, 2L to 3000, 3L to 2000), gives = mapOf(1L to 9L, 3L to 9L))
+        assertEquals(mapOf(1L to 0L, 2L to 3000L, 3L to 0L, 9L to 7000L), outside.owed)
+    }
+
     @Test fun exactMustAddUp() {
         assertEquals(mapOf(1L to 5000L, 2L to 3000L, 3L to 2000L), SplitCalculator.split(SplitMode.EXACT, 10000, people, mapOf(1L to 5000, 2L to 3000, 3L to 2000)).owed)
         val short = SplitCalculator.split(SplitMode.EXACT, 10000, people, mapOf(1L to 5000, 2L to 3000))

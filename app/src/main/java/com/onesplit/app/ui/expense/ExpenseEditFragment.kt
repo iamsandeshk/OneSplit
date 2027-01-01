@@ -81,6 +81,7 @@ class ExpenseEditFragment : FormScreen() {
         b.modeRow.setOnClickListener { withState { s ->
             choose(R.string.split, SplitMode.entries, s.draft.splitMode, { getString(it.label) }, model::setMode)
         } }
+        b.giveRow.setOnClickListener { chooseGiver() }
         b.addItem.setOnClickListener { ItemSheet.of(-1).show(childFragmentManager, null) }
         b.repeatRow.setOnClickListener { withState { s ->
             choose(R.string.repeat, listOf(null) + Frequency.entries, s.repeat, { getString(it?.label ?: R.string.never) }, model::setRepeat)
@@ -126,7 +127,21 @@ class ExpenseEditFragment : FormScreen() {
         }
     }
 
+    private fun chooseGiver() = withState { s ->
+        choose(R.string.whose_share, s.draft.people, null, { person ->
+            s.draft.gives[person]?.let { getString(R.string.gives_to, personName(s, person), personName(s, it)) } ?: personName(s, person)
+        }) { giver ->
+            // Someone who has given their own part away cannot take one on.
+            val takers = s.candidates.filter { it != giver && it !in s.draft.gives }
+            choose(R.string.give_share_to, listOf(null) + takers, s.draft.gives[giver], { it?.let { id -> personName(s, id) } ?: getString(R.string.nobody) }) {
+                model.give(giver, it)
+            }
+        }
+    }
+
     private fun personName(s: ExpenseEditModel.State, id: Long) = if (id == s.ledger.me?.id) getString(R.string.you) else s.ledger.name(id)
+
+    private fun String.inSentence() = if (this == getString(R.string.you)) lowercase() else this
 
     private fun show(s: ExpenseEditModel.State) {
         val b = binding!!
@@ -157,6 +172,11 @@ class ExpenseEditFragment : FormScreen() {
             ?: getString(R.string.people_count, draft.payers.size)
         b.mode.setText(draft.splitMode.label)
         showPeople(s)
+        b.give.text = when (draft.gives.size) {
+            0 -> getString(R.string.none)
+            1 -> draft.gives.entries.single().let { (from, to) -> getString(R.string.gives_to, personName(s, from), personName(s, to)) }
+            else -> getString(R.string.people_count, draft.gives.size)
+        }
         b.itemsSection.showIf(byItem)
         if (byItem) showItems(s)
 
@@ -213,7 +233,14 @@ class ExpenseEditFragment : FormScreen() {
                 avatar.avatar = Avatar.of(s.ledger.person[person])
                 title.text = personName(s, person)
                 val owed = s.result.owed[person]
-                subtitle.text = if (owed == null) "" else Money.format(owed, draft.currency)
+                val taker = draft.gives[person]
+                val from = draft.gives.filterValues { it == person }.keys
+                subtitle.text = when {
+                    owed == null -> ""
+                    taker != null -> getString(R.string.share_given, Money.format(s.result.own[person] ?: 0, draft.currency), personName(s, taker).inSentence())
+                    from.isEmpty() -> Money.format(owed, draft.currency)
+                    else -> getString(R.string.share_includes, Money.format(owed, draft.currency), from.joinToString { personName(s, it).inSentence() })
+                }
                 subtitle.showIf(owed != null)
                 check.showIf(draft.splitMode != SplitMode.ITEMS)
                 check.isChecked = included

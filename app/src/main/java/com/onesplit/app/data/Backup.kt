@@ -26,7 +26,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "onesplit-backup"
-        const val VERSION = 2
+        const val VERSION = 3
         private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
         /** Throws [InvalidBackupException] for anything that is not a complete OneSplit backup. */

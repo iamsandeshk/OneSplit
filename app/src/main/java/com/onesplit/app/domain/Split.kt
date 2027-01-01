@@ -47,6 +47,8 @@ data class SplitResult(
     val owed: Map<Long, Long>,
     /** What each person's part of the bill came to before those were applied. */
     val base: Map<Long, Long>,
+    /** What each person's own part came to, before anyone gave theirs to someone else. */
+    val own: Map<Long, Long> = owed,
     val error: SplitError? = null,
     /** For the two mismatch errors: how much is left to assign. Negative when over. */
     val remaining: Long = 0,
@@ -70,6 +72,7 @@ object SplitCalculator {
     /**
      * @param values exact amounts in minor units, percentages in hundredths, or shares in
      *   hundredths, depending on [mode]. Ignored for equal and itemised splits.
+     * @param gives who hands their whole part to whom. The other person then owes it as well.
      */
     fun split(
         mode: SplitMode,
@@ -78,11 +81,12 @@ object SplitCalculator {
         values: Map<Long, Long> = emptyMap(),
         items: List<BillItem> = emptyList(),
         charges: Charges = Charges(),
+        gives: Map<Long, Long> = emptyMap(),
     ): SplitResult {
         val base = if (mode == SplitMode.ITEMS) items.sumOf { it.amount } else subtotal
         val totals = totals(base, charges)
         fun fail(error: SplitError, remaining: Long = 0) =
-            SplitResult(totals, emptyMap(), emptyMap(), error, remaining)
+            SplitResult(totals, emptyMap(), emptyMap(), error = error, remaining = remaining)
 
         if (mode == SplitMode.ITEMS && items.isEmpty()) return fail(SplitError.NO_ITEMS)
         if (base <= 0) return fail(SplitError.NO_AMOUNT)
@@ -115,9 +119,13 @@ object SplitCalculator {
         }
         // Discount and charges follow the same proportions as the bill itself, so allocating the
         // final total once by those weights shares them out fairly and leaves nothing unaccounted.
+        val own = people.zip(Money.allocate(totals.total, weights)).toMap()
+        val owed = own.mapValuesTo(LinkedHashMap()) { 0L }
+        for ((person, part) in own) owed.merge(gives[person] ?: person, part, Long::plus)
         return SplitResult(
             totals,
-            owed = people.zip(Money.allocate(totals.total, weights)).toMap(),
+            owed = owed,
+            own = own,
             base = people.zip(Money.allocate(base, weights)).toMap(),
         )
     }

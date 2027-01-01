@@ -117,7 +117,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
             dao.deleteItems(old.id)
             old.id
         }
-        dao.insertShares((draft.people + paid.keys).distinct().map { person ->
+        dao.insertShares((draft.people + paid.keys + result.owed.keys).distinct().map { person ->
             ExpenseShare(
                 expenseId = id,
                 personId = person,
@@ -125,6 +125,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
                 owed = result.owed[person] ?: 0,
                 included = person in draft.people,
                 input = draft.inputs[person] ?: 0,
+                givenTo = draft.gives[person].takeIf { person in draft.people },
             )
         })
         if (draft.splitMode == SplitMode.ITEMS) {
@@ -167,6 +168,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
             notes = expense.notes,
             recurringId = expense.recurringId,
             accountId = expense.accountId,
+            gives = shares.mapNotNull { s -> s.givenTo?.let { s.personId to it } }.toMap(),
         )
     }
 
@@ -324,6 +326,7 @@ class Repository(private val db: AppDatabase, scope: CoroutineScope, private val
             values = draft.inputs,
             items = draft.items.map { BillItem(it.name, it.quantity, it.unitPrice, it.people) },
             charges = draft.charges,
+            gives = draft.gives,
         )
 
         /** A single payer covers the whole bill; several payers keep the amounts entered. */
